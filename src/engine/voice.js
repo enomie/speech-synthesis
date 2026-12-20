@@ -257,7 +257,7 @@ export function createVoice(A) {
 
   /**
    * Renders `text` to samples at `sampleRate`, with no audio context: the whole utterance in one go (also used for tests and WAV files).
-   * Returns { samples, seconds, pitch, frames } or null if there is nothing to say. Pass a seeded `random` for repeatable output.
+   * Returns { samples, seconds, pitch, frames, phones, starts } or null if there is nothing to say. Pass a seeded `random` for repeatable output.
    */
   V.render = function (text, gender, intensity, pitchScale, sampleRate, random) {
     const phones = V.phones(text);
@@ -284,7 +284,7 @@ export function createVoice(A) {
     let peak = 0;
     for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
     if (peak > MAX_PEAK) for (let i = 0; i < samples.length; i++) samples[i] *= MAX_PEAK / peak; // never clip: a loud utterance is scaled down as a whole
-    return { samples, seconds: cur, pitch: vs.pitch, frames };
+    return { samples, seconds: cur, pitch: vs.pitch, frames, phones, starts };
   };
 
   /** Speak `text` once. intensity ~0.5..1.3 scales loudness, pitchScale shifts the voice (heavier = lower). `force` (the splat) cuts in over a running phrase. Returns true if started. */

@@ -81,6 +81,20 @@
     </section>
 
     <section>
+      <h2 data-i18n="spectrogram.title"></h2>
+      <p class="hint" data-i18n="spectrogram.hint"></p>
+      <div id="spectrogram-tests" class="grid"></div>
+      <button id="spectrogram-run" data-i18n="spectrogram.run"></button>
+      <p><span data-i18n="spectrogram.of"></span>: <code id="spectrogram-text"></code></p>
+      <canvas id="spectrogram-canvas" class="spectrogram"></canvas>
+      <div class="table-scroll"><table id="spectrogram-table">
+        <thead><tr><th data-i18n="spectrogram.sound"></th><th data-i18n="spectrogram.start"></th><th data-i18n="spectrogram.end"></th><th data-i18n="spectrogram.level"></th><th data-i18n="spectrogram.centroid"></th><th data-i18n="spectrogram.peak"></th><th data-i18n="spectrogram.bands"></th></tr></thead>
+        <tbody id="spectrogram-rows"></tbody>
+      </table></div>
+      <pre id="spectrogram-json" hidden></pre>
+    </section>
+
+    <section>
       <h2 data-i18n="features.title"></h2>
       <dl>
         <dt data-i18n="features.punct.title"></dt><dd data-i18n="features.punct.text"></dd>
@@ -96,6 +110,7 @@
         <dt data-i18n="features.spelling.title"></dt><dd data-i18n="features.spelling.text"></dd>
         <dt data-i18n="features.umlaut.title"></dt><dd data-i18n="features.umlaut.text"></dd>
         <dt data-i18n="features.voice.title"></dt><dd data-i18n="features.voice.text"></dd>
+        <dt data-i18n="features.spectrogram.title"></dt><dd data-i18n="features.spectrogram.text"></dd>
         <dt data-i18n="features.nosample.title"></dt><dd data-i18n="features.nosample.text"></dd>
       </dl>
     </section>

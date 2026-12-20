@@ -1,8 +1,9 @@
 // Playground bootstrap: wires the page to the voice. Audio starts on the first click (browser autoplay rule).
 import { createAudioHost } from './engine/audio-host.js';
 import { createVoice } from './engine/voice.js';
+import { createSpectrogramPanel } from './analysis/spectrogram-panel.js';
 import { applyTranslations } from './i18n.js';
-import { KNOBS, LANGUAGES, GRUNT_BUTTONS, TEST_SENTENCES, TEST_CONSONANTS, TEST_QUALITY, TEST_SPELLING, TEST_UMLAUTS, TEST_NASALS } from './vocabulary.js';
+import { KNOBS, LANGUAGES, GRUNT_BUTTONS, TEST_SENTENCES, TEST_CONSONANTS, TEST_QUALITY, TEST_SPELLING, TEST_UMLAUTS, TEST_NASALS, TEST_SPECTROGRAM } from './vocabulary.js';
 
 const host = createAudioHost();
 const voice = createVoice(host);
@@ -63,6 +64,13 @@ for (const language of LANGUAGES) {
   button.addEventListener('click', () => { $('text').value = language.phonetic; sayText(); });
   row.append(name, text, phonetic, button);
   $('languages').append(row);
+}
+const spectrogramPanel = createSpectrogramPanel({ render: (text, sampleRate, random) => voice.render(text, $('gender').value, num('knob-intensity'), num('knob-pitchScale'), sampleRate, random) });
+for (const text of TEST_SPECTROGRAM) {
+  const button = document.createElement('button');
+  button.textContent = text;
+  button.addEventListener('click', () => { $('text').value = text; spectrogramPanel.analyze(text); });
+  $('spectrogram-tests').append(button);
 }
 $('language').addEventListener('change', (e) => applyTranslations(document, e.target.value));
 applyTranslations(document, 'en');

@@ -24,6 +24,7 @@ export const TERMS = {
   tractSize: 'Length of the vocal tract: longer = lower formants; follows gender and a deeper pitchScale. Not: head size, formantShift.',
   hiss: 'Loudness and brightness of the sibilants (s, sh, z). Not: noise, sibilance.',
   nasal: 'The nose branch of the voice: a notch and an extra low resonance that make m, n, ng and nasal vowels sound nasal. Not: nasalization, murmur.',
+  spectrogram: 'Picture and table of how loud each frequency is over time, for the last analysed text; a listening aid in the playground. Not: sonogram, analyser.',
   liquid: 'The r and l sounds. Not: semivowel, approximant.',
   burst: 'The short noise puff when a stop sound (b d g, p t k) opens. Not: click, pop.',
   vibrato: 'Slow regular pitch wave on a held vowel. Not: tremolo, wobble.',
@@ -100,6 +101,9 @@ export const TEST_QUALITY = ['aa ee ii oo uu', 'mama mimi mumu', 'hoo hoo hoo!',
 /** Test texts for the nasal section: m n ng between vowels, nasal vowels, words with several nasals. */
 export const TEST_NASALS = ['mamama nanana', 'maa naa ngaa', 'mim nin num', 'bõ mã', 'mama mimi mumu', 'nain nain, namen manen'];
 
+/** Texts for the spectrogram section: one consonant between two long vowels, so its spectrum can be read on its own. */
+export const TEST_SPECTROGRAM = ['aasaa', 'aashaa', 'aaraa', 'aamaa', 'aanaa', 'aafaa', 'aatsaa', 'aakaa'];
+
 export const TEST_UMLAUTS = ['ii üü uu', 'ee ää aa', 'oo öö uu', 'müde', 'shöön', 'bääre', 'hüüte', 'häuzer'];
 
 /** Allowed values of gender. */
@@ -127,6 +131,7 @@ export const TERMS_DE = {
   tractSize: 'Vokaltrakt-Größe',
   hiss: 'Zischen',
   nasal: 'Nasenklang',
+  spectrogram: 'Spektrogramm',
   liquid: 'Fließlaut',
   burst: 'Knall',
   vibrato: 'Vibrato',

@@ -1,4 +1,8 @@
 src/
+├── analysis/
+│   ├── spectrogram-panel.js
+│   ├── spectrogram.js
+│   └── spectrogram.test.js
 ├── engine/
 │   ├── audio-host.js
 │   ├── synth-core.js
