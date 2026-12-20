@@ -10,6 +10,8 @@ const voice = createVoice(host);
 const $ = (id) => document.getElementById(id);
 const num = (id) => Number($(id).value);
 
+const spectrogramPanel = createSpectrogramPanel({ render: (text, sampleRate, random) => voice.render(text, $('gender').value, num('knob-intensity'), num('knob-pitchScale'), sampleRate, random) });
+
 function startAudio() { host.init(); }
 
 function sayText() {
@@ -17,6 +19,7 @@ function sayText() {
   const text = $('text').value;
   $('phones').textContent = voice.phones(text).map((p) => p.symbol).join(' ');
   voice.say(text, $('gender').value, num('knob-intensity'), num('knob-pitchScale'), true);
+  spectrogramPanel.analyze(text); // every sound button shows its spectrogram as it plays
 }
 
 $('start').addEventListener('click', startAudio);
@@ -27,7 +30,7 @@ for (const text of GRUNT_BUTTONS) {
   button.addEventListener('click', () => { $('text').value = text; sayText(); });
   $('grunts').append(button);
 }
-for (const [list, container] of [[TEST_SENTENCES, 'sentences'], [TEST_QUALITY, 'quality'], [TEST_CONSONANTS, 'consonants'], [TEST_SPELLING, 'spelling'], [TEST_UMLAUTS, 'umlauts'], [TEST_NASALS, 'nasals']]) {
+for (const [list, container] of [[TEST_SENTENCES, 'sentences'], [TEST_QUALITY, 'quality'], [TEST_CONSONANTS, 'consonants'], [TEST_SPELLING, 'spelling'], [TEST_UMLAUTS, 'umlauts'], [TEST_NASALS, 'nasals'], [TEST_SPECTROGRAM, 'spectrogram-tests']]) {
   for (const text of list) {
     const button = document.createElement('button');
     button.textContent = text;
@@ -64,13 +67,6 @@ for (const language of LANGUAGES) {
   button.addEventListener('click', () => { $('text').value = language.phonetic; sayText(); });
   row.append(name, text, phonetic, button);
   $('languages').append(row);
-}
-const spectrogramPanel = createSpectrogramPanel({ render: (text, sampleRate, random) => voice.render(text, $('gender').value, num('knob-intensity'), num('knob-pitchScale'), sampleRate, random) });
-for (const text of TEST_SPECTROGRAM) {
-  const button = document.createElement('button');
-  button.textContent = text;
-  button.addEventListener('click', () => { $('text').value = text; spectrogramPanel.analyze(text); });
-  $('spectrogram-tests').append(button);
 }
 $('language').addEventListener('change', (e) => applyTranslations(document, e.target.value));
 applyTranslations(document, 'en');

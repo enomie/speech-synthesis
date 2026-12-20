@@ -67,7 +67,7 @@
   "features.languages.text": "Die Stimme spricht Laute, keine Wörter einer Sprache. Eine Sprache ist nur eine Art, ihre Laute mit den Buchstaben der Stimme zu schreiben: Nasalvokale für Französisch, das Rachen-h und das gerollte r für Arabisch, getrenntes s und t für Spanisch.",
   "knobs.hiss": "Zischen von s, sch",
   "spectrogram.title": "Spektrogramm",
-  "spectrogram.hint": "Zeigt, wie laut jede Frequenz im Lauf der Zeit ist, für den Text oben mit den aktuellen Reglern. Die Zeit läuft von links nach rechts, die Frequenz von unten nach oben, heller ist lauter. Die Tabelle gibt dasselbe als Zahlen. Jeder Testtext hat einen Konsonanten zwischen langen Vokalen.",
+  "spectrogram.hint": "Jeder Laut-Button spielt seinen Text und zeigt hier sein Spektrogramm: wie laut jede Frequenz im Lauf der Zeit ist, mit den aktuellen Reglern. Die Zeit läuft von links nach rechts, die Frequenz von unten nach oben, heller ist lauter. Die Tabelle gibt dasselbe als Zahlen. Jeder Testtext hat einen Konsonanten zwischen langen Vokalen.",
   "spectrogram.run": "Text oben analysieren",
   "spectrogram.of": "Analysierter Text",
   "spectrogram.sound": "Laut",

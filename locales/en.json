@@ -67,7 +67,7 @@
   "features.languages.text": "The voice speaks sounds, not words of one language. A language is only a way of writing its sounds in the voice's letters: nasal vowels for French, the pharyngeal h and the trilled r for Arabic, separate s and t for Spanish.",
   "knobs.hiss": "Hiss of s, sh",
   "spectrogram.title": "Spectrogram",
-  "spectrogram.hint": "Shows how loud each frequency is over time for the text above, with the current controls. Time runs left to right, frequency bottom to top, brighter is louder. The table gives the same as numbers. Each test text has one consonant between long vowels.",
+  "spectrogram.hint": "Every sound button plays its text and shows its spectrogram here: how loud each frequency is over time, with the current controls. Time runs left to right, frequency bottom to top, brighter is louder. The table gives the same as numbers. Each test text has one consonant between long vowels.",
   "spectrogram.run": "Analyse the text above",
   "spectrogram.of": "Analysed text",
   "spectrogram.sound": "Sound",
