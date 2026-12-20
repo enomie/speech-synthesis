@@ -163,7 +163,7 @@ describe('voice render', () => {
   const seeded = () => { let seed = 3; return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; };
   it('returns null for nothing to say and finite samples otherwise', () => {
     expect(voice.render('', 'male', 1, 1, 22050)).toBeNull();
-    const r = voice.render('oo noo, help mii pliiz. autsch!', 'female', 1, 1, 22050, seeded());
+    const r = voice.render('oo noo, help mii pliiz. autsh!', 'female', 1, 1, 22050, seeded());
     expect(r.samples.length).toBeGreaterThan(22050 / 2);
     expect(r.samples.every(isFinite)).toBe(true);
     expect(Math.max(...r.samples.map(Math.abs))).toBeLessThanOrEqual(0.95 + 1e-6);
@@ -218,8 +218,8 @@ describe('voice render', () => {
       expect(frames.filterQ[j]).toBeLessThan(1);
     }
   });
-  it('opens ts, tsch and pf with a closure and a click, then a hiss that starts at once', () => {
-    for (const text of ['ats', 'atsch', 'apf']) {
+  it('opens ts, tsh and pf with a closure and a click, then a hiss that starts at once', () => {
+    for (const text of ['ats', 'atsh', 'apf']) {
       const { frames } = voice.render(text, 'male', 1, 1, 22050, seeded());
       expect(frames.events.length).toBe(1);
       const j = Math.round(frames.events[0].time / FRAME_SECONDS);
@@ -325,7 +325,7 @@ describe('reverbMix', () => {
 
 describe('say without audio', () => {
   it('returns false when no audio context exists', () => {
-    expect(voice.say('autsch!', 'male', 1, 1)).toBe(false);
+    expect(voice.say('autsh!', 'male', 1, 1)).toBe(false);
     expect(voice.impact(0.5, 'male', 1)).toBe(false);
   });
 });
@@ -334,7 +334,7 @@ describe('nasal side branch', () => {
   const seeded = () => { let seed = 5; return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; };
   const render = (text, nasal) => { const v = createVoice({}); v.tuning.nasal = nasal; return v.render(text, 'male', 1, 1, 22050, seeded()); };
   it('is switched off by the knob and leaves other sounds untouched', () => {
-    expect(render('autsch!', 1).samples).toEqual(render('autsch!', 0).samples);
+    expect(render('autsh!', 1).samples).toEqual(render('autsh!', 0).samples);
     expect(render('mama', 1).samples).not.toEqual(render('mama', 0).samples);
   });
   it('plans the branch for nasals and nasal vowels only', () => {
@@ -345,5 +345,19 @@ describe('nasal side branch', () => {
   });
   it('renders finite samples', () => {
     expect(render('nain nain, namen manen', 1).samples.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('one spelling per sound', () => {
+  const symbols = (text) => createVoice({}).phones(text).map((p) => p.symbol).join(' ');
+  it('rewrites the plain spellings to the one spelling of a sound', () => {
+    expect(symbols('schule')).toBe(symbols('shule'));
+    expect(symbols('autsch')).toBe(symbols('autsh'));
+    expect(symbols('dschungel')).toBe(symbols('dzhungel'));
+    expect(symbols('katze')).toBe(symbols('katse'));
+    expect(symbols('canjon')).toBe(symbols('kanyon'));
+  });
+  it('keeps no second cluster for the same sound', () => {
+    for (const key of ['sch', 'tsch', 'dsch', 'dj', 'tz', 'nj', 'ph', 'ck', 'shch']) expect(D.CLUSTER_LIBRARY[key]).toBeUndefined();
   });
 });

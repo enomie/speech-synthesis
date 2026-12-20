@@ -51,7 +51,7 @@ function createTrack(before) {
 // Sibilant plateau: lower edge (highpass Hz, Q), upper edge (lowpass Hz, Q), level factor. The edge rises a little with a brighter voice.
 const SIBILANT = { s: { low: 3600, lowQ: 0.8, high: 7200, highQ: 0.7, level: 1 }, sh: { low: 1700, lowQ: 0.7, high: 4800, highQ: 0.7, level: 1 } }; // a spectral centre far above these edges (10 kHz and more) sounds like a hi-hat
 const SIBILANT_ATTACK = 0.03, SIBILANT_TAIL = 0.015; // seconds a sibilant takes to swell, and how long it fades on into the next sound
-const AFFRICATES = { ts: 'tip', tz: 'tip', tsch: 'tip', pf: 'lips' }; // a stop's closure and burst come first, then the hiss
+const AFFRICATES = { ts: 'tip', tsh: 'tip', pf: 'lips' }; // a stop's closure and burst come first, then the hiss
 const ROUNDED = ['o', 'u', 'ü', 'ö', 'õ']; // vowels with rounded lips: a sibilant next to them sounds lower
 const isRounded = (p) => !!p && p.kind === 'vowel' && ROUNDED.indexOf(p.symbol[0]) !== -1;
 function sibilant(profile, shape, vs) {
@@ -65,9 +65,9 @@ export function noiseProfile(p, vs, blend) {
   if (p.kind === 'aspirate' || sym === 'h') return mk('lowpass', 420 + p.brightness * 420 + vs.brightness * 120, 0.22, 0.34, 0.18, 0.42, 0.24, 0.62, 0.9);
   if (['kh', 'gh', 'ch'].indexOf(sym) !== -1) return mk('bandpass', 520 + p.brightness * 820 + vs.brightness * 160, 0.48, 0.62, 0.2, 0.56, 0.2, 0.68, 0.92);
   // Sibilants are a broad plateau, not a band: a steep highpass at the lower edge and a lowpass far above. A narrow band sounds like a hi-hat.
-  if (['s', 'z', 'ts', 'tz', 'ks'].indexOf(sym) !== -1) return sibilant(mk('highpass', 0, 0, 0.76, 0.32, 0.5, 0.18, 0.72, 0.94), SIBILANT.s, vs);
-  if (['sh', 'sch', 'tsch', 'shch'].indexOf(sym) !== -1) return sibilant(mk('highpass', 0, 0, 0.72, 0.3, 0.56, 0.2, 0.74, 0.95), SIBILANT.sh, vs);
-  if (['f', 'v', 'pf', 'ph', 'th'].indexOf(sym) !== -1 || p.kind === 'fricative-soft') return mk('bandpass', 720 + p.brightness * 980 + vs.brightness * 180, 0.44, 0.52, 0.24, 0.46, 0.22, 0.68, 0.92);
+  if (['s', 'z', 'ts', 'ks'].indexOf(sym) !== -1) return sibilant(mk('highpass', 0, 0, 0.76, 0.32, 0.5, 0.18, 0.72, 0.94), SIBILANT.s, vs);
+  if (['sh', 'tsh'].indexOf(sym) !== -1) return sibilant(mk('highpass', 0, 0, 0.72, 0.3, 0.56, 0.2, 0.74, 0.95), SIBILANT.sh, vs);
+  if (['f', 'v', 'pf', 'th'].indexOf(sym) !== -1 || p.kind === 'fricative-soft') return mk('bandpass', 720 + p.brightness * 980 + vs.brightness * 180, 0.44, 0.52, 0.24, 0.46, 0.22, 0.68, 0.92);
   return mk('bandpass', 900 + p.brightness * 1400 + vs.brightness * 280 + br * 120, 0.5, 0.58, 0.26, 0.46, 0.2, 0.7, 0.92);
 }
 

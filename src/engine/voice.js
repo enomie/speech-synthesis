@@ -1,6 +1,6 @@
 // Grunt voice: text -> phones -> parameter frames (voice-plan.js) -> samples (synth-core.js) -> played through Web Audio.
 // Ported from the Apokalypto phonetic grunt synth. No sample files.
-// Usage: const voice = createVoice(host); voice.say('autsch!', 'female', 1, 1);
+// Usage: const voice = createVoice(host); voice.say('autsh!', 'female', 1, 1);
 // `host` is the audio environment (see audio-host.js): { ctx, bus, vrev, muted, voiceReverb(pitch) }.
 // Text -> phonemes (voice.phones) is pure and needs no audio context.
 import * as D from './voice-data.js';
@@ -52,7 +52,7 @@ export function createVoice(A) {
   /** 20 things a jumper says (all written phonetically, see vocabulary) when something hits: text, and the impact strength (0..1) it fits. */
   V.PHRASES = [
     ['oo', 0, 0.3], ['hei!', 0, 0.35], ['umpf', 0, 0.5], ['uuf', 0, 0.5], ['woo!', 0, 0.5],
-    ['au!', 0.1, 0.6], ['autsch!', 0.1, 0.6], ['mmf', 0.15, 0.6], ['ukh', 0.2, 0.7], ['iik!', 0.2, 0.6],
+    ['au!', 0.1, 0.6], ['autsh!', 0.1, 0.6], ['mmf', 0.15, 0.6], ['ukh', 0.2, 0.7], ['iik!', 0.2, 0.6],
     ['hnng', 0.25, 0.75], ['ag!', 0.3, 0.8], ['oo noo!', 0.3, 0.8], ['noo noo!', 0.3, 0.8], ['aarg!', 0.4, 0.9],
     ['ak', 0.4, 0.9], ['help!', 0.5, 1], ['mama!', 0.5, 1], ['nooo!', 0.6, 1], ['aaarg!', 0.7, 1],
   ];
@@ -92,7 +92,7 @@ export function createVoice(A) {
   function speakable(word) {
     if (!word || word.length < 2) return word;
     if (!hasVowel(word)) {
-      if (/^([bcdfgjklmnpqrstvwxyz])\1+$/.test(word) || /^(sh|sch|tsch|zh|ff|ss|th|ch)[bcdfgjklmnpqrstvwxyz]*$/.test(word)) return word;
+      if (/^([bcdfgjklmnpqrstvwxyz])\1+$/.test(word) || /^(sh|tsh|zh|ff|ss|th|ch)[bcdfgjklmnpqrstvwxyz]*$/.test(word)) return word;
       return word.replace(/([bcdfgjklmnpqrstvwxyz])/g, '$1e').replace(/e$/, '');
     }
     let out = '';

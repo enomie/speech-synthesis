@@ -51,7 +51,7 @@ export const ACTIONS = {
   setMuted: 'setMuted',
 };
 
-/** Grunts and test sentences are written phonetically, the way the voice reads letters: "hau" not "how", "autsch" not "ouch". One letter = one sound: c, q, x and y are not used (write k, s, ks, j or i). Vowels a e i o u ä ö ü, doubled = held; two vowels glide (ai, ei, oi, au, ou ...), so "ei" is /ei/ and German "ei" is written ai, German "eu" oi. j is the y-sound of "ja". sh tsch zh kh gh ng th are single sounds (gh is the voiced back fricative, also the French r). ã õ ẽ are nasal vowels, ħ is the pharyngeal h of Arabic, rr is a trilled r. */
+/** Grunts and test sentences are written phonetically, the way the voice reads letters: "hau" not "how", "autsh" not "ouch". One letter = one sound: c, q, x and y are not used (write k, s, ks, j or i). Vowels a e i o u ä ö ü, doubled = held; two vowels glide (ai, ei, oi, au, ou ...), so "ei" is /ei/ and German "ei" is written ai, German "eu" oi. j is the y-sound of "ja". sh tsh zh dzh ts kh gh ng ny th are single sounds, each with exactly one spelling (sch, tsch, dsch, dj, tz and nj are only accepted as plain spelling and rewritten to those) (gh is the voiced back fricative, also the French r). ã õ ẽ are nasal vowels, ħ is the pharyngeal h of Arabic, rr is a trilled r. */
 
 /**
  * One sentence in five languages for the languages panel: `text` is what a reader sees (native writing), `phonetic` is what the voice is given,
@@ -82,10 +82,10 @@ export const KNOBS = [
 ];
 
 /** The 12 ready-made grunts shown as buttons in the playground. */
-export const GRUNT_BUTTONS = ['autsch!', 'uuf', 'hei!', 'ukh', 'aarg!', 'help!', 'wii!', 'hap!', 'nooo!', 'bleg', 'mama!', 'aaarg!'];
+export const GRUNT_BUTTONS = ['autsh!', 'uuf', 'hei!', 'ukh', 'aarg!', 'help!', 'wii!', 'hap!', 'nooo!', 'bleg', 'mama!', 'aaarg!'];
 
 /** Test sentences for the melody section of the playground: statement, question, stress, a long clause chain. */
-export const TEST_SENTENCES = ['paarti! paarti? paarti.', 'hap! hap? hap.', 'oo noo, help mii pliiz.', 'riili?', 'aaarg! autsch! thet hert.', 'helo mai frend, hau ar ju tudei?', 'nooo, pliiz noo mor.'];
+export const TEST_SENTENCES = ['paarti! paarti? paarti.', 'hap! hap? hap.', 'oo noo, help mii pliiz.', 'riili?', 'aaarg! autsh! thet hert.', 'helo mai frend, hau ar ju tudei?', 'nooo, pliiz noo mor.'];
 
 /** Test words for the umlaut section: each umlaut next to its plain neighbour vowel, then words. */
 /** Test words for the spelling section: the glides and the letters that changed their meaning. */
