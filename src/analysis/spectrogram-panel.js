@@ -3,7 +3,7 @@
 import { computeSpectrogram, summarizePhones, BAND_EDGES } from './spectrogram.js';
 
 const SAMPLE_RATE = 44100;
-const MAX_FREQUENCY = 10000; // Hz shown at the top of the picture
+const MAX_FREQUENCY = 8000; // Hz shown at the top of the picture
 const DYNAMIC_RANGE = 70; // dB below the loudest spot that are still drawn
 const AXIS_STEP = 2000; // Hz between frequency labels
 

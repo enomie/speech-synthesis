@@ -361,3 +361,19 @@ describe('one spelling per sound', () => {
     for (const key of ['sch', 'tsch', 'dsch', 'dj', 'tz', 'nj', 'ph', 'ck', 'shch']) expect(D.CLUSTER_LIBRARY[key]).toBeUndefined();
   });
 });
+
+describe('band limit', () => {
+  const seeded = () => { let seed = 9; return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; };
+  const energyAbove = (x, sampleRate, hz) => { // crude: energy of the first difference twice (a highpass) as a stand-in for highs
+    let high = 0, all = 0;
+    for (let i = 2; i < x.length; i++) { const d = x[i] - 2 * x[i - 1] + x[i - 2]; high += d * d; all += x[i] * x[i]; }
+    return high / all;
+  };
+  it('takes the highs out and leaves the length alone when on, and does nothing when off', () => {
+    const render = (band) => { const v = createVoice({}); v.tuning.band = band; return v.render('aasaa aatsaa', 'male', 1, 1, 44100, seeded()); };
+    const on = render(1), off = render(0);
+    expect(on.samples.length).toBe(off.samples.length);
+    expect(energyAbove(on.samples, 44100, 8000)).toBeLessThan(energyAbove(off.samples, 44100, 8000) * 0.7);
+    expect(on.samples.every(Number.isFinite)).toBe(true);
+  });
+});

@@ -29,7 +29,8 @@ export function formantScale(tract, pitchScale, size) {
 export function createVoice(A) {
   const V = { bus: null, cur: null, busyUntil: 0, lastPhrase: '' };
   /** Live knobs of the playground: 1 = default, 0 = off. */
-  V.tuning = { melody: 1, vibrato: 1, jitter: 1, burst: 1, liquid: 1, nasal: 1, glottal: 1, breath: 1, size: 1, hiss: 1 };
+  V.tuning = { melody: 1, vibrato: 1, jitter: 1, burst: 1, liquid: 1, nasal: 1, band: 1, glottal: 1, breath: 1, size: 1, hiss: 1 };
+  const BAND_LIMIT = 8000; // Hz: speech carries nothing above this (16 kHz telephone-wideband speech is enough); tuning.band = 0 switches the lowpass off
   const JITTER = 0.004; // random pitch wobble of a living voice (relative)
   const MAX_PEAK = 0.95; // highest sample value of a rendered utterance
   const MIN_SPACING = 0.4; // seconds between the starts of two grunts: faster hits are ignored (the splat always speaks)
@@ -278,7 +279,7 @@ export function createVoice(A) {
     }
     const frames = planFrames({ phones, starts, melody, vs, tuning: V.tuning, seconds: cur + 0.12 });
     const samples = renderFrames(frames, sampleRate, {
-      softness: V.tuning.glottal, jitter: JITTER * V.tuning.jitter, random: random || Math.random,
+      softness: V.tuning.glottal, limit: V.tuning.band > 0 ? BAND_LIMIT : 0, jitter: JITTER * V.tuning.jitter, random: random || Math.random,
       bandwidths: D.FORMANT_BANDWIDTHS, upper: [3600 * vs.formantScale, 300],
     });
     let peak = 0;

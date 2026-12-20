@@ -11,6 +11,7 @@ const PRE_EMPHASIS = 0.8; // share of the previous sample taken off the voice: l
 const TURBULENCE_RATE = 40; // Hz: how fast the loudness of frication noise wanders
 const BURST_ATTACK = 0.0008; // seconds a burst takes to reach its level
 const UPDATE_EVERY = 8; // samples between coefficient updates
+const LIMITER_Q = [0.5412, 1.3065]; // Q of the two stages of a 4th-order Butterworth lowpass
 const NASAL_BANDWIDTHS = { zero: 120, pole: 100 }; // Hz: width of the nasal notch and of the extra nasal resonance
 const PULSE = { open: 0.4, close: 0.16 }; // glottal pulse: opening and closing share of the period
 
@@ -83,14 +84,16 @@ function setFilter(f, type, freq, q, sampleRate) {
 /**
  * Renders frames to samples.
  * options: bandwidths [Hz x3], upper [freq, bandwidth] (a fixed fourth formant), softness (0 = bright pulse, higher = softer),
- * jitter (relative pitch wobble per period), vibratoRate (Hz), emphasis (high-frequency lift 0..1), turbulence (how much the frication loudness wanders, relative), random (() => 0..1, inject a seeded one for repeatable output).
+ * limit (Hz, 0 = off: a steep lowpass on the whole output, speech needs nothing above it), jitter (relative pitch wobble per period), vibratoRate (Hz), emphasis (high-frequency lift 0..1), turbulence (how much the frication loudness wanders, relative), random (() => 0..1, inject a seeded one for repeatable output).
  */
 export function renderFrames(frames, sampleRate, options = {}) {
-  const { bandwidths = [90, 120, 180], upper = [3600, 300], softness = 1, jitter = 0, vibratoRate = 5.3, emphasis = PRE_EMPHASIS, turbulence = 0.2, random = Math.random } = options;
+  const { bandwidths = [90, 120, 180], upper = [3600, 300], softness = 1, jitter = 0, vibratoRate = 5.3, emphasis = PRE_EMPHASIS, turbulence = 0.2, limit = 0, random = Math.random } = options;
   const T = 1 / sampleRate, hop = FRAME_SECONDS * sampleRate, total = Math.max(1, Math.floor((frames.count - 1) * hop));
   const out = new Float32Array(total);
   const res = [resonator(500, bandwidths[0], T), resonator(1500, bandwidths[1], T), resonator(2500, bandwidths[2], T), resonator(upper[0], upper[1], T)];
   const nasalZero = resonator(1000, NASAL_BANDWIDTHS.zero, T), nasalPole = resonator(270, NASAL_BANDWIDTHS.pole, T);
+  const limiters = [newFilter(), newFilter()]; // 4th-order Butterworth lowpass as two stages
+  if (limit > 0) limiters.forEach((f, n) => setFilter(f, FILTER_TYPES.lowpass, limit, LIMITER_Q[n], sampleRate));
   const filter = newFilter(), filter2 = newFilter();
   const turbulenceCoefficient = 1 - Math.exp(-2 * Math.PI * TURBULENCE_RATE * T), turbulenceScale = 1 / (0.58 * Math.sqrt(turbulenceCoefficient / (2 - turbulenceCoefficient)));
   let wander = 0, filterKind2 = 0;
@@ -148,7 +151,8 @@ export function renderFrames(frames, sampleRate, options = {}) {
         noise += runFilter(e.state, random() * 2 - 1) * e.level * Math.exp(-(now - e.time) / e.decay) * Math.min(1, (now - e.time) / BURST_ATTACK);
       }
     }
-    out[i] = emphasized * VOICE_GAIN + noise;
+    const mixed = emphasized * VOICE_GAIN + noise;
+    out[i] = limit > 0 ? runFilter(limiters[1], runFilter(limiters[0], mixed)) : mixed;
   }
   return out;
 }

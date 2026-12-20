@@ -25,6 +25,7 @@ export const TERMS = {
   hiss: 'Loudness and brightness of the sibilants (s, sh, z). Not: noise, sibilance.',
   nasal: 'The nose branch of the voice: a notch and an extra low resonance that make m, n, ng and nasal vowels sound nasal. Not: nasalization, murmur.',
   spectrogram: 'Picture and table of how loud each frequency is over time, for the last analysed text; a listening aid in the playground. Not: sonogram, analyser.',
+  bandLimit: 'Steep lowpass on the whole output: nothing above the speech band reaches the ear. Not: cutoff, filter.',
   liquid: 'The r and l sounds. Not: semivowel, approximant.',
   burst: 'The short noise puff when a stop sound (b d g, p t k) opens. Not: click, pop.',
   vibrato: 'Slow regular pitch wave on a held vowel. Not: tremolo, wobble.',
@@ -79,6 +80,7 @@ export const KNOBS = [
   { key: 'burst', label: 'knobs.burst', min: 0, max: 3, step: 0.1, value: 1, tuning: true },
   { key: 'liquid', label: 'knobs.liquid', min: 0, max: 3, step: 0.1, value: 1, tuning: true },
   { key: 'nasal', label: 'knobs.nasal', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
+  { key: 'band', label: 'knobs.band', min: 0, max: 1, step: 1, value: 1, tuning: true },
   { key: 'hiss', label: 'knobs.hiss', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
 ];
 
@@ -103,6 +105,9 @@ export const TEST_NASALS = ['mamama nanana', 'maa naa ngaa', 'mim nin num', 'bõ
 
 /** Texts for the spectrogram section: one consonant between two long vowels, so its spectrum can be read on its own. */
 export const TEST_SPECTROGRAM = ['aasaa', 'aashaa', 'aaraa', 'aamaa', 'aanaa', 'aafaa', 'aatsaa', 'aakaa'];
+
+/** Texts for the band limit section: sounds with energy high up, to hear what the lowpass takes away (switch it off and on). */
+export const TEST_BAND = ['aasaa', 'aashaa', 'aafaa', 'aatsaa', 'sss shh ff', 'hap! hap? hap.'];
 
 export const TEST_UMLAUTS = ['ii üü uu', 'ee ää aa', 'oo öö uu', 'müde', 'shöön', 'bääre', 'hüüte', 'häuzer'];
 
@@ -132,6 +137,7 @@ export const TERMS_DE = {
   hiss: 'Zischen',
   nasal: 'Nasenklang',
   spectrogram: 'Spektrogramm',
+  bandLimit: 'Bandbegrenzung',
   liquid: 'Fließlaut',
   burst: 'Knall',
   vibrato: 'Vibrato',
