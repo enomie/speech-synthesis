@@ -35,5 +35,19 @@
   "melody.jitter": "Jitter",
   "melody.off": "All off, then say",
   "features.life.title": "Sentence melody, vibrato, jitter",
-  "features.life.text": "Each clause falls slowly in pitch, held vowels carry a slight vibrato and the pitch wobbles a tiny bit at random, so the voice sounds alive instead of machine-made."
+  "features.life.text": "Each clause falls slowly in pitch, held vowels carry a slight vibrato and the pitch wobbles a tiny bit at random, so the voice sounds alive instead of machine-made.",
+  "umlauts.title": "Umlauts",
+  "umlauts.hint": "ä, ö and ü are vowels of their own. Each pair puts an umlaut next to its plain neighbour so you can hear the difference.",
+  "features.umlaut.title": "Umlaut vowels",
+  "features.umlaut.text": "ä, ö and ü are played as real vowels with their own formants, not as two letters sliding into each other. \"äu\" glides like in German \"Häuser\". Type them directly.",
+  "spelling.title": "Letters and glides",
+  "spelling.hint": "One letter is one sound. c, q, x and y are not sounds of their own. Two vowels in a row glide: ai, ei and oi are three different glides.",
+  "features.spelling.title": "One letter, one sound",
+  "features.spelling.text": "Every letter means the same sound in every language: k and s instead of c, ks instead of x, j for the y-sound of \"ja\". ei glides from e to i, so the German \"ei\" is written ai and German \"eu\" is written oi. Plain English or German spelling still works as a convenience.",
+  "consonants.title": "Consonants",
+  "consonants.hint": "The g of a growl and the r after a vowel. R emphasis 0 is a plain r. Turn the burst to 0 to hear the voiced stops b, d, g without their opening puff.",
+  "consonants.burst": "Burst of b, d, g",
+  "features.consonants.title": "Clear g and r",
+  "features.consonants.text": "Voiced stops (b, d, g) open with a short noise burst so they are heard as consonants. An r after a vowel glides in from that vowel with a low third formant, and a final r is held a little longer.",
+  "consonants.liquid": "R emphasis"
 }

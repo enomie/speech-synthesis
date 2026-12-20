@@ -2,7 +2,7 @@
 import { createAudioHost } from './engine/audio-host.js';
 import { createVoice } from './engine/voice.js';
 import { applyTranslations } from './i18n.js';
-import { GRUNT_BUTTONS, TEST_SENTENCES } from './vocabulary.js';
+import { GRUNT_BUTTONS, TEST_SENTENCES, TEST_CONSONANTS, TEST_SPELLING, TEST_UMLAUTS } from './vocabulary.js';
 
 const host = createAudioHost();
 const voice = createVoice(host);
@@ -26,13 +26,15 @@ for (const text of GRUNT_BUTTONS) {
   button.addEventListener('click', () => { $('text').value = text; sayText(); });
   $('grunts').append(button);
 }
-for (const text of TEST_SENTENCES) {
-  const button = document.createElement('button');
-  button.textContent = text;
-  button.addEventListener('click', () => { $('text').value = text; sayText(); });
-  $('sentences').append(button);
+for (const [list, container] of [[TEST_SENTENCES, 'sentences'], [TEST_CONSONANTS, 'consonants'], [TEST_SPELLING, 'spelling'], [TEST_UMLAUTS, 'umlauts']]) {
+  for (const text of list) {
+    const button = document.createElement('button');
+    button.textContent = text;
+    button.addEventListener('click', () => { $('text').value = text; sayText(); });
+    $(container).append(button);
+  }
 }
-for (const knob of ['melody', 'vibrato', 'jitter']) {
+for (const knob of ['melody', 'vibrato', 'jitter', 'burst', 'liquid']) {
   $('tune-' + knob).addEventListener('input', (e) => { voice.tuning[knob] = Number(e.target.value); });
 }
 $('tune-off').addEventListener('click', () => { // A/B: the plain voice without melody, vibrato and jitter

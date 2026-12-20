@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createVoice, reverbMix, declination, pitchTrack } from './voice.js';
+import * as D from './voice-data.js';
 
 const voice = createVoice({});
 
@@ -65,6 +66,66 @@ describe('pitch melody', () => {
     expect(mid).toBeLessThan(141.5 * 1.005);
     const flat = pitchTrack(150, 150, 0.01, 0.025, 0.004, Math.random);
     expect(flat).toHaveLength(2);
+  });
+});
+
+describe('umlauts', () => {
+  const symbols = (text) => voice.phones(text).filter((p) => p.kind !== 'pause').map((p) => p.symbol);
+  it('plays ä, ö and ü as single vowels, not as glides', () => {
+    expect(symbols('müde')).toEqual(['m', 'ü', 'd', 'e']);
+    expect(symbols('Shöön')[1]).toBe('ö');
+    expect(symbols('bääre')[1]).toBe('ä');
+    for (const text of ['ä', 'ö', 'ü']) expect(voice.phones(text)[0].kind).toBe('vowel');
+  });
+  it('gives each umlaut its own formants between its neighbours', () => {
+    const f = (l) => voice.phones(l)[0].formants;
+    expect(f('ü')[1]).toBeGreaterThan(f('u')[1]);
+    expect(f('ü')[1]).toBeLessThan(f('i')[1]);
+    expect(f('ö')[1]).toBeGreaterThan(f('o')[1]);
+    expect(f('ä')[0]).toBeGreaterThan(f('e')[0]);
+  });
+  it('holds repeated umlauts', () => {
+    expect(voice.phones('üü')).toHaveLength(1);
+  });
+  it('still strips other accents', () => {
+    expect(symbols('café')).toEqual(symbols('cafe'));
+  });
+});
+
+describe('one letter, one sound', () => {
+  const symbols = (text) => voice.phones(text).filter((p) => p.kind !== 'pause').map((p) => p.symbol);
+  it('has no sounds for c, q, x and y', () => {
+    for (const k of ['c', 'q', 'x']) expect(D.CONSONANT_LIBRARY[k]).toBeUndefined();
+    expect(D.VOWEL_LIBRARY.y).toBeUndefined();
+  });
+  it('reads c, x and y by their sound when spelled plainly', () => {
+    expect(symbols('cat')[0]).toBe('k');
+    expect(symbols('city')[0]).toBe('s');
+    expect(symbols('taxi')).toEqual(['t', 'a', 'ks', 'i']);
+    expect(symbols('yes')[0]).toBe('j');
+    expect(symbols('ja')).toEqual(['j', 'a']);
+  });
+  it('lets ai, ei and oi glide from different vowels', () => {
+    const from = (t) => voice.phones(t)[0];
+    expect(from('ei').formants).toEqual(D.VOWEL_LIBRARY.e.formants);
+    expect(from('ei').targetFormants).toEqual(D.VOWEL_LIBRARY.i.formants);
+    expect(from('ai').formants).toEqual(D.VOWEL_LIBRARY.a.formants);
+    expect(from('oi').formants).toEqual(D.VOWEL_LIBRARY.o.formants);
+  });
+});
+
+describe('r after a vowel', () => {
+  const r = (text) => voice.phones(text).find((p) => p.symbol === 'r');
+  it('glides in from the vowel towards a low third formant', () => {
+    const p = r('mor');
+    expect(p.formants).toEqual(D.VOWEL_LIBRARY.o.formants);
+    expect(p.targetFormants[2]).toBeLessThan(2000);
+  });
+  it('holds a final r longer than a medial one', () => {
+    expect(r('mor').duration).toBeGreaterThan(r('mora').duration);
+  });
+  it('leaves an r before a vowel alone', () => {
+    expect(r('ra').targetFormants).toBeNull();
   });
 });
 

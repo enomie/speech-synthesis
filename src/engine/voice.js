@@ -31,10 +31,12 @@ export function pitchTrack(from, to, dur, step, jitter, random) {
 export function createVoice(A) {
   const V = { bus: null, cur: null, busyUntil: 0, lastPhrase: '' };
   /** Live knobs of the playground: 1 = default, 0 = off. */
-  V.tuning = { melody: 1, vibrato: 1, jitter: 1 };
+  V.tuning = { melody: 1, vibrato: 1, jitter: 1, burst: 1, liquid: 1 };
   const PITCH_STEP = 0.025; // seconds between the points of a pitch track
   const JITTER = 0.004; // random pitch wobble of a living voice (relative)
   const VIBRATO = { rate: 5.3, depth: 0.011, minDuration: 0.14 }; // slow pitch wave on held vowels
+  const R_EMPHASIS = { loudness: 0.4, thirdFormant: 0.8 }; // extra loudness and extra third formant of an r, scaled by tuning.liquid
+  const BURST_GAIN = 3; // a voiced stop (b d g) opens with a noise burst this many times its own noise
   const DROP_SHARE = 0.6; // share of a phone's own fall that is kept: the sentence melody carries the rest
   const MIN_SPACING = 0.4; // seconds between the starts of two grunts: faster hits are ignored (the splat always speaks)
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -55,14 +57,14 @@ export function createVoice(A) {
   V.reverbMix = reverbMix;
   /** 20 things a jumper says (all written phonetically, see vocabulary) when something hits: text, and the impact strength (0..1) it fits. */
   V.PHRASES = [
-    ['oo', 0, 0.3], ['hey!', 0, 0.35], ['umpf', 0, 0.5], ['uuf', 0, 0.5], ['woo!', 0, 0.5],
+    ['oo', 0, 0.3], ['hei!', 0, 0.35], ['umpf', 0, 0.5], ['uuf', 0, 0.5], ['woo!', 0, 0.5],
     ['au!', 0.1, 0.6], ['autsch!', 0.1, 0.6], ['mmf', 0.15, 0.6], ['ukh', 0.2, 0.7], ['iik!', 0.2, 0.6],
     ['hnng', 0.25, 0.75], ['ag!', 0.3, 0.8], ['oo noo!', 0.3, 0.8], ['noo noo!', 0.3, 0.8], ['aarg!', 0.4, 0.9],
     ['ak', 0.4, 0.9], ['help!', 0.5, 1], ['mama!', 0.5, 1], ['nooo!', 0.6, 1], ['aaarg!', 0.7, 1],
   ];
 
   /** Take-off and splat grunts: one is picked at random, never the same twice in a row. */
-  V.JUMP_GRUNTS = ['ha', 'hap!', 'haa!', 'huu!', 'yaa!', 'wii!', 'wuu!', 'hey hoo!'];
+  V.JUMP_GRUNTS = ['ha', 'hap!', 'haa!', 'huu!', 'jaa!', 'wii!', 'wuu!', 'hei hoo!'];
   V.SPLAT_GRUNTS = ['ak', 'ukh!', 'erk', 'uuf!', 'gaa!', 'bleg', 'umpf!', 'ag!'];
   const lastPick = {};
   function pickFrom(list, key) {
@@ -105,9 +107,11 @@ export function createVoice(A) {
   }
   function transliterate(text) {
     let out = '';
-    const lower = text.toLowerCase();
-    for (let i = 0; i < lower.length; i++) { const c = lower[i]; out += has(D.LETTER_REPLACEMENTS, c) ? D.LETTER_REPLACEMENTS[c] : c; }
-    return out.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    for (const c of text.normalize('NFC').toLowerCase()) {
+      if (has(D.LETTER_REPLACEMENTS, c)) out += D.LETTER_REPLACEMENTS[c];
+      else out += D.UMLAUT_PATTERN.test(c) ? c : c.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // accents go, umlauts stay
+    }
+    return out;
   }
   function rewriteWord(word) {
     if (has(D.WORD_OVERRIDES, word) && D.WORD_OVERRIDES[word] !== '') return D.WORD_OVERRIDES[word];
@@ -116,7 +120,7 @@ export function createVoice(A) {
     return speakable(out);
   }
   function normalizePhonetic(text) {
-    return transliterate(text).replace(/[^a-z!?.,'\s-]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[a-z]+/g, rewriteWord);
+    return transliterate(text).replace(/[^a-zäöü!?.,'\s-]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[a-zäöü]+/g, rewriteWord);
   }
 
   function mkPhone(symbol, c) {
@@ -147,7 +151,6 @@ export function createVoice(A) {
   function consumeCluster(text, i) {
     for (let n = 4; n >= 3; n--) { const k = text.slice(i, i + n), c = cluster(k); if (c) return { size: n, phones: [cons(k, c)] }; }
     const two = text.slice(i, i + 2);
-    if (two === 'qu') return { size: 2, phones: [cons('q', D.CONSONANT_LIBRARY.q), cons('w', D.CONSONANT_LIBRARY.w, { duration: 0.08 })] };
     const c2 = cluster(two);
     return c2 ? { size: 2, phones: [cons(two, c2)] } : null;
   }
@@ -160,7 +163,6 @@ export function createVoice(A) {
   }
   function consumeVowelCombo(text, i) {
     const two = text.slice(i, i + 2);
-    if (two.length > 1 && two[0] === 'y' && isVowel(two[1])) return null;
     const combo = has(D.DIPHTHONG_LIBRARY, two) ? D.DIPHTHONG_LIBRARY[two] : undefined;
     if (combo) return combo.hold === true ? { size: 2, phones: [vowelRun(combo.from, 2)] } : { size: 2, phones: [glidePhone(two, combo.from, combo.to, combo.duration, combo.intensity)] };
     const f = text[i] || '', s = text[i + 1] || '';
@@ -170,10 +172,7 @@ export function createVoice(A) {
   }
   function letterPhones(l, next, prev) {
     const C = D.CONSONANT_LIBRARY;
-    if (l === 'y' && next && isVowel(next)) return [cons('y', C.j, { duration: 0.08 })];
     if (isVowel(l)) return [vowelPhone(l)];
-    if (l === 'x') return [cons('k', C.k, { duration: 0.05 }), cons('s', C.s, { duration: 0.07, noise: 0.1 })];
-    if (l === 'c') return 'eiy'.indexOf(next) !== -1 && next ? [cons('s', C.s, { duration: 0.08, noise: 0.1 })] : [cons('k', C.k, { duration: 0.06, noise: 0.095 })];
     if (l === 'h' && prev && prev.kind === 'vowel') return [cons('h', C.h, { duration: 0.06, noise: 0.028, brightness: 0.18 })];
     const c = consonant(l);
     return c ? [cons(l, c)] : [mkPause(0.04)];
@@ -209,6 +208,20 @@ export function createVoice(A) {
     });
     return phones;
   }
+  /** r after a vowel glides in from that vowel and its low third formant sweeps in, so it is heard as a coloring of the vowel; a final r is held longer. */
+  function colorLiquids(phones) {
+    phones.forEach((p, i) => {
+      if (p.symbol !== 'r' && p.symbol !== 'rr') return;
+      const prev = phones[i - 1];
+      if (prev && prev.kind === 'vowel') {
+        p.targetFormants = p.formants; p.targetBrightness = p.brightness;
+        p.formants = prev.targetFormants || prev.formants; p.brightness = prev.targetBrightness !== null ? prev.targetBrightness : prev.brightness;
+      }
+      const next = phones[i + 1];
+      if (!next || next.kind === 'pause') p.duration *= 1.3;
+    });
+    return phones;
+  }
   const cache = new Map();
   /** phrases are a small fixed set: the phoneme list is built once per text and then read-only */
   V.phones = function (text) {
@@ -227,7 +240,7 @@ export function createVoice(A) {
       const lp = letterPhones(cur, norm[i + 1] || '', prev);
       for (let k = 0; k < lp.length; k++) out.push(lp[k]);
     }
-    prosody(out);
+    colorLiquids(prosody(out));
     cache.set(text, out);
     return out;
   };
@@ -261,14 +274,15 @@ export function createVoice(A) {
   }
   function scheduleVoiced(ctx, dest, vs, p, t0, melody) {
     const dur = finite(p.duration, 0.08), end = t0 + dur;
+    const rhotic = p.symbol === 'r' || p.symbol === 'rr' ? V.tuning.liquid : 0, level = p.intensity * (1 + R_EMPHASIS.loudness * rhotic);
     const peakT = t0 + Math.min(0.04, dur * 0.28), tailT = end - Math.min(0.025, dur * 0.22);
     const own = vs.pitch * (1 + p.pitchOffset), drop = finite(p.pitchDrop, 0.08);
     const base = clamp(finite(own * melody[0], vs.pitch), 60, 520);
     const endP = clamp(finite(own * melody[1] * (1 - (drop > 0 ? drop * DROP_SHARE : drop)), base), 50, 500);
     const vg = ctx.createGain(); vg.connect(dest);
     vg.gain.setValueAtTime(0.0001, t0);
-    vg.gain.linearRampToValueAtTime(clamp(vs.intensity * p.intensity, 0.03, 1.35), peakT);
-    vg.gain.linearRampToValueAtTime(clamp(vs.intensity * p.intensity * 0.78, 0.02, 1.1), tailT);
+    vg.gain.linearRampToValueAtTime(clamp(vs.intensity * level, 0.03, 1.35), peakT);
+    vg.gain.linearRampToValueAtTime(clamp(vs.intensity * level * 0.78, 0.02, 1.1), tailT);
     vg.gain.linearRampToValueAtTime(0.0001, end);
     const main = ctx.createOscillator(); main.type = p.kind === 'glide' ? 'triangle' : 'sawtooth';
     const track = pitchTrack(base, endP, dur, PITCH_STEP, JITTER * V.tuning.jitter, Math.random);
@@ -297,10 +311,14 @@ export function createVoice(A) {
       const to = clamp(traw * (0.9 + vs.brightness * 0.24 + tb * 0.08), 120, 4200);
       const f = ctx.createBiquadFilter(); f.type = 'bandpass';
       f.frequency.setValueAtTime(fr, t0); f.frequency.linearRampToValueAtTime(to, end); f.Q.value = Math.max(1.2, fr / bw);
-      const fg = ctx.createGain(); fg.gain.value = (FG[i] || 0.5) * (0.9 + p.intensity * 0.1);
+      const fg = ctx.createGain(); fg.gain.value = (FG[i] || 0.5) * (0.9 + p.intensity * 0.1) * (i === 2 ? 1 + R_EMPHASIS.thirdFormant * rhotic : 1);
       mix.connect(f); f.connect(fg); fg.connect(vg);
     });
     if (p.noise > 0.004) scheduleNoise(ctx, vg, vs, p, t0, dur, true);
+    if (p.kind === 'stop' && V.tuning.burst > 0) { // the burst of a voiced stop: a short noise puff when it opens, outside the fading voice
+      const burst = Object.assign({}, p, { noise: p.noise * BURST_GAIN * V.tuning.burst });
+      scheduleNoise(ctx, dest, vs, burst, t0 + dur * 0.55, dur * 0.45, false);
+    }
     main.start(t0); sup.start(t0); main.stop(end + 0.03); sup.stop(end + 0.03);
   }
   function advance(p, next) {

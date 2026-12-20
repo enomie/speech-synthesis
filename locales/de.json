@@ -35,5 +35,19 @@
   "melody.jitter": "Jitter",
   "melody.off": "Alles aus, dann sprechen",
   "features.life.title": "Satzmelodie, Vibrato, Jitter",
-  "features.life.text": "Jeder Satzteil fällt langsam in der Tonhöhe, gehaltene Vokale bekommen ein leichtes Vibrato und die Tonhöhe schwankt winzig zufällig, damit die Stimme lebendig statt maschinell klingt."
+  "features.life.text": "Jeder Satzteil fällt langsam in der Tonhöhe, gehaltene Vokale bekommen ein leichtes Vibrato und die Tonhöhe schwankt winzig zufällig, damit die Stimme lebendig statt maschinell klingt.",
+  "umlauts.title": "Umlaute",
+  "umlauts.hint": "ä, ö und ü sind eigene Vokale. Jedes Paar stellt einen Umlaut neben seinen einfachen Nachbarn, damit man den Unterschied hört.",
+  "features.umlaut.title": "Umlaut-Vokale",
+  "features.umlaut.text": "ä, ö und ü werden als echte Vokale mit eigenen Formanten gesprochen, nicht als zwei ineinander gleitende Buchstaben. \"äu\" gleitet wie in \"Häuser\". Direkt eintippen.",
+  "spelling.title": "Buchstaben und Gleitlaute",
+  "spelling.hint": "Ein Buchstabe ist ein Laut. c, q, x und y sind keine eigenen Laute. Zwei Vokale hintereinander gleiten: ai, ei und oi sind drei verschiedene Gleitlaute.",
+  "features.spelling.title": "Ein Buchstabe, ein Laut",
+  "features.spelling.text": "Jeder Buchstabe bedeutet in jeder Sprache denselben Laut: k und s statt c, ks statt x, j für das j von \"ja\". ei gleitet von e nach i, das deutsche \"ei\" schreibt man also ai und das deutsche \"eu\" oi. Normale englische oder deutsche Schreibweise geht weiter als Bequemlichkeit.",
+  "consonants.title": "Konsonanten",
+  "consonants.hint": "Das g eines Knurrens und das r nach einem Vokal. R-Betonung 0 ist ein schlichtes r. Den Knall auf 0 drehen, um b, d, g ohne ihren Öffnungs-Puff zu hören.",
+  "consonants.burst": "Knall von b, d, g",
+  "features.consonants.title": "Klares g und r",
+  "features.consonants.text": "Stimmhafte Verschlusslaute (b, d, g) öffnen mit einem kurzen Rauschknall, damit man sie als Konsonanten hört. Ein r nach einem Vokal gleitet aus diesem Vokal heraus mit tiefem dritten Formanten, und ein r am Ende wird etwas länger gehalten.",
+  "consonants.liquid": "R-Betonung"
 }

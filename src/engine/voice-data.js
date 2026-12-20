@@ -1,8 +1,10 @@
 // Phoneme data for the grunt voice: vowel formants, consonants, clusters, word rewrites.
 // Ported from the Apokalypto phonetic grunt synth. Pure data, no audio code.
 export const FORMANT_BANDWIDTHS = [110, 160, 240];
-export const LETTER_PATTERN = /[a-z]/;
-export const VOWEL_PATTERN = /[aeiouy]/;
+export const LETTER_PATTERN = /[a-zäöü]/;
+export const VOWEL_PATTERN = /[aeiouäöü]/;
+/** Umlaut vowels are real vowels of their own, kept as typed (not spelled out as ae/oe/ue). */
+export const UMLAUT_PATTERN = /[äöü]/;
 
 export const WORD_OVERRIDES = {
 a: "a",
@@ -50,7 +52,7 @@ hrrngh: "hrrng",
 huff: "huff",
 ich: "ikh",
 is: "iz",
-ja: "ya",
+ja: "ja",
 language: "lenggwidzh",
 love: "lav",
 merci: "mersi",
@@ -93,18 +95,15 @@ vision: "vizhun",
 wie: "wii",
 woohoo: "wuhuu",
 world: "werld",
-yes: "yes",
-you: "yu"
+yes: "jes",
+you: "ju"
 };
 
 export const LETTER_REPLACEMENTS = {
-"ä": "ae",
-"ö": "oe",
-"ü": "ue",
 "ß": "ss",
-"æ": "ae",
-"œ": "oe",
-"ø": "oe",
+"æ": "ä",
+"œ": "ö",
+"ø": "ö",
 "å": "o",
 "ñ": "ny",
 "ç": "s",
@@ -170,12 +169,12 @@ export const LETTER_REPLACEMENTS = {
 "в": "v",
 "г": "g",
 "д": "d",
-"е": "ye",
-"ё": "yo",
+"е": "je",
+"ё": "jo",
 "ж": "zh",
 "з": "z",
 "и": "i",
-"й": "y",
+"й": "j",
 "к": "k",
 "л": "l",
 "м": "m",
@@ -192,10 +191,10 @@ export const LETTER_REPLACEMENTS = {
 "ч": "ch",
 "ш": "sh",
 "щ": "shch",
-"ы": "y",
+"ы": "i",
 "э": "e",
-"ю": "yu",
-"я": "ya"
+"ю": "ju",
+"я": "ja"
 };
 
 export const WORD_REWRITES = [
@@ -207,7 +206,6 @@ export const WORD_REWRITES = [
 [/^gn/, "n"],
 [/^ps/, "s"],
 [/^pt/, "t"],
-[/^j([aeiouy])/, "y$1"],
 [/dge/g, "dzh"],
 [/dg([ei])/, "dzh$1"],
 [/tch/g, "tsch"],
@@ -233,13 +231,18 @@ export const WORD_REWRITES = [
 [/([aeiou])mb\b/g, "$1m"],
 [/([aeiou])ng\b/g, "$1ng"],
 [/([aeiou])n([bp])/g, "$1m$2"],
-[/ll([aeiou])\b/g, "y$1"],
+[/ll([aeiou])\b/g, "j$1"],
 [/z([aeiou])\b/g, "s$1"],
-[/([aeiou])c([eiy])/g, "$1s$2"],
-[/c([aou])/g, "k$1"],
 [/([^aeiouy])le\b/g, "$1el"],
 [/er\b/g, "er"],
-[/ly\b/g, "li"]
+[/ly\b/g, "li"],
+/* letters that are not sounds of their own: c, x, q and y are read as the sounds below (keep these last) */
+[/c(?=[eiy])/g, "s"],
+[/c(?!h)/g, "k"],
+[/x/g, "ks"],
+[/q/g, "k"],
+[/y(?=[aeiouäöü])/g, "j"],
+[/y/g, "i"]
 ];
 
 export const VOWEL_LIBRARY = {
@@ -248,7 +251,9 @@ e: { formants: [530, 1850, 2600], duration: 0.18, pitchDrop: 0.1, brightness: 0.
 i: { formants: [300, 2200, 3100], duration: 0.17, pitchDrop: 0.08, brightness: 0.84 },
 o: { formants: [450, 900, 2300], duration: 0.21, pitchDrop: 0.1, brightness: 0.44 },
 u: { formants: [380, 900, 1800], duration: 0.21, pitchDrop: 0.13, brightness: 0.34 },
-y: { formants: [320, 1900, 2900], duration: 0.17, pitchDrop: 0.06, brightness: 0.78 }
+ä: { formants: [650, 1700, 2500], duration: 0.18, pitchDrop: 0.1, brightness: 0.58 },
+ö: { formants: [400, 1400, 2300], duration: 0.2, pitchDrop: 0.1, brightness: 0.5 },
+ü: { formants: [300, 1750, 2300], duration: 0.18, pitchDrop: 0.08, brightness: 0.62 }
 };
 
 export const DIPHTHONG_LIBRARY = {
@@ -257,7 +262,7 @@ ai: { from: "a", to: "i", duration: 0.34, intensity: 1.02 },
 au: { from: "a", to: "u", duration: 0.37, intensity: 1.05 },
 ea: { from: "e", to: "a", duration: 0.34, intensity: 0.98 },
 ee: { from: "e", to: "e", duration: 0.36, intensity: 1.04, hold: true },
-ei: { from: "a", to: "i", duration: 0.35, intensity: 1.06 },
+ei: { from: "e", to: "i", duration: 0.35, intensity: 1.06 },
 eu: { from: "e", to: "u", duration: 0.35, intensity: 1.02 },
 ia: { from: "i", to: "a", duration: 0.32, intensity: 0.98 },
 ie: { from: "i", to: "e", duration: 0.31, intensity: 1 },
@@ -275,7 +280,6 @@ uu: { from: "u", to: "u", duration: 0.4, intensity: 1.06, hold: true }
 
 export const CONSONANT_LIBRARY = {
 b: { kind: "stop", voiced: true, duration: 0.07, formants: [420, 1100, 2300], noise: 0.055, brightness: 0.4 },
-c: { kind: "stop", voiced: false, duration: 0.06, formants: [360, 1350, 2200], noise: 0.095, brightness: 0.54 },
 d: { kind: "stop", voiced: true, duration: 0.07, formants: [450, 1500, 2400], noise: 0.05, brightness: 0.5 },
 f: { kind: "fricative-soft", voiced: false, duration: 0.09, formants: [650, 1350, 2400], noise: 0.07, brightness: 0.38 },
 g: { kind: "stop", voiced: true, duration: 0.07, formants: [360, 1200, 2100], noise: 0.05, brightness: 0.46 },
@@ -286,13 +290,11 @@ l: { kind: "liquid", voiced: true, duration: 0.1, formants: [360, 1450, 2500], n
 m: { kind: "nasal", voiced: true, duration: 0.11, formants: [260, 1200, 2100], noise: 0.02, brightness: 0.22 },
 n: { kind: "nasal", voiced: true, duration: 0.1, formants: [320, 1450, 2400], noise: 0.02, brightness: 0.32 },
 p: { kind: "stop", voiced: false, duration: 0.06, formants: [420, 1000, 2200], noise: 0.1, brightness: 0.48 },
-q: { kind: "stop", voiced: false, duration: 0.06, formants: [360, 1050, 2000], noise: 0.09, brightness: 0.4 },
-r: { kind: "liquid", voiced: true, duration: 0.1, formants: [340, 1300, 2350], noise: 0.03, brightness: 0.5 },
+r: { kind: "liquid", voiced: true, duration: 0.15, formants: [380, 1250, 1750], noise: 0.03, brightness: 0.5 },
 s: { kind: "fricative", voiced: false, duration: 0.09, formants: [1100, 2600, 3600], noise: 0.13, brightness: 0.82 },
 t: { kind: "stop", voiced: false, duration: 0.05, formants: [500, 1600, 2800], noise: 0.09, brightness: 0.68 },
 v: { kind: "fricative", voiced: true, duration: 0.09, formants: [700, 1600, 2800], noise: 0.055, brightness: 0.56 },
 w: { kind: "glide", voiced: true, duration: 0.13, formants: [360, 760, 1700], noise: 0.001, brightness: 0.24 },
-x: { kind: "fricative", voiced: false, duration: 0.08, formants: [950, 2300, 3300], noise: 0.12, brightness: 0.78 },
 z: { kind: "fricative", voiced: true, duration: 0.09, formants: [900, 2200, 3400], noise: 0.065, brightness: 0.76 }
 };
 
@@ -312,7 +314,7 @@ nj: { kind: "nasal", voiced: true, duration: 0.12, formants: [300, 1750, 2600], 
 ny: { kind: "nasal", voiced: true, duration: 0.12, formants: [300, 1750, 2600], noise: 0.02, brightness: 0.42 },
 pf: { kind: "fricative", voiced: false, duration: 0.11, formants: [760, 1600, 2750], noise: 0.12, brightness: 0.62 },
 ph: { kind: "fricative", voiced: false, duration: 0.09, formants: [760, 1600, 2750], noise: 0.095, brightness: 0.62 },
-rr: { kind: "liquid", voiced: true, duration: 0.14, formants: [360, 1450, 2450], noise: 0.04, brightness: 0.54 },
+rr: { kind: "liquid", voiced: true, duration: 0.2, formants: [380, 1250, 1750], noise: 0.04, brightness: 0.54 },
 sch: { kind: "fricative", voiced: false, duration: 0.14, formants: [760, 1600, 2600], noise: 0.14, brightness: 0.46 },
 shch: { kind: "fricative", voiced: false, duration: 0.16, formants: [760, 1750, 2850], noise: 0.15, brightness: 0.52 },
 sh: { kind: "fricative", voiced: false, duration: 0.13, formants: [760, 1700, 2700], noise: 0.14, brightness: 0.48 },
