@@ -9,6 +9,17 @@ label { display: flex; justify-content: space-between; align-items: center; gap:
 button, input, select { font: inherit; padding: .4rem .6rem; }
 button { cursor: pointer; }
 code { word-break: break-all; }
+.knobs { display: grid; gap: .3rem; }
+.knobs label { display: grid; grid-template-columns: 1fr 2fr 2.5rem; }
+.knobs output { text-align: right; color: #b4b9c6; }
+.buttons { display: flex; gap: .5rem; }
+.languages { display: grid; gap: .6rem; }
+.language { display: grid; grid-template-columns: 6rem 1fr auto; gap: .2rem .8rem; align-items: center; padding-bottom: .6rem; border-bottom: 1px solid #2a2d35; }
+.language .native { font-size: 1.05rem; }
+.language code { grid-column: 2; color: #b4b9c6; font-size: .85rem; }
+.language button { grid-row: 1 / span 2; grid-column: 3; }
+.list { display: grid; gap: .4rem; }
+.hint { margin: 0; color: #b4b9c6; font-size: .9rem; }
 .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
 dt { font-weight: 600; margin-top: .4rem; }
 dd { margin: 0; color: #b4b9c6; font-size: .9rem; line-height: 1.4; }

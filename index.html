@@ -18,19 +18,60 @@
 
     <section>
       <h2 data-i18n="voice.title"></h2>
-      <label><span data-i18n="voice.text"></span> <input id="text" value="ouch!"></label>
+      <label><span data-i18n="voice.text"></span> <input id="text" value="autsch!"></label>
       <label><span data-i18n="voice.gender"></span>
         <select id="gender"><option value="male" data-i18n="voice.male"></option><option value="female" data-i18n="voice.female"></option></select>
       </label>
-      <label><span data-i18n="voice.intensity"></span> <input id="intensity" type="range" min="0.5" max="1.3" step="0.05" value="1"></label>
-      <label><span data-i18n="voice.pitchScale"></span> <input id="pitchScale" type="range" min="0.7" max="1.4" step="0.01" value="1"></label>
       <button id="say" data-i18n="voice.say"></button>
       <p><span data-i18n="voice.phones"></span>: <code id="phones"></code></p>
     </section>
 
     <section>
+      <h2 data-i18n="knobs.title"></h2>
+      <p class="hint" data-i18n="knobs.hint"></p>
+      <div id="knobs" class="knobs"></div>
+      <div class="buttons"><button id="knobs-plain" data-i18n="knobs.plain"></button><button id="knobs-reset" data-i18n="knobs.reset"></button></div>
+    </section>
+
+    <section>
+      <h2 data-i18n="languages.title"></h2>
+      <p class="hint" data-i18n="languages.hint"></p>
+      <div id="languages" class="languages"></div>
+    </section>
+
+    <section>
       <h2 data-i18n="grunts.title"></h2>
       <div id="grunts" class="grid"></div>
+    </section>
+
+    <section>
+      <h2 data-i18n="melody.title"></h2>
+      <p class="hint" data-i18n="melody.hint"></p>
+      <div id="sentences" class="list"></div>
+    </section>
+
+    <section>
+      <h2 data-i18n="quality.title"></h2>
+      <p class="hint" data-i18n="quality.hint"></p>
+      <div id="quality" class="list"></div>
+    </section>
+
+    <section>
+      <h2 data-i18n="consonants.title"></h2>
+      <p class="hint" data-i18n="consonants.hint"></p>
+      <div id="consonants" class="list"></div>
+    </section>
+
+    <section>
+      <h2 data-i18n="spelling.title"></h2>
+      <p class="hint" data-i18n="spelling.hint"></p>
+      <div id="spelling" class="list"></div>
+    </section>
+
+    <section>
+      <h2 data-i18n="umlauts.title"></h2>
+      <p class="hint" data-i18n="umlauts.hint"></p>
+      <div id="umlauts" class="list"></div>
     </section>
 
     <section>
@@ -41,6 +82,12 @@
         <dt data-i18n="features.glide.title"></dt><dd data-i18n="features.glide.text"></dd>
         <dt data-i18n="features.speakable.title"></dt><dd data-i18n="features.speakable.text"></dd>
         <dt data-i18n="features.accent.title"></dt><dd data-i18n="features.accent.text"></dd>
+        <dt data-i18n="features.life.title"></dt><dd data-i18n="features.life.text"></dd>
+        <dt data-i18n="features.languages.title"></dt><dd data-i18n="features.languages.text"></dd>
+        <dt data-i18n="features.quality.title"></dt><dd data-i18n="features.quality.text"></dd>
+        <dt data-i18n="features.consonants.title"></dt><dd data-i18n="features.consonants.text"></dd>
+        <dt data-i18n="features.spelling.title"></dt><dd data-i18n="features.spelling.text"></dd>
+        <dt data-i18n="features.umlaut.title"></dt><dd data-i18n="features.umlaut.text"></dd>
         <dt data-i18n="features.voice.title"></dt><dd data-i18n="features.voice.text"></dd>
         <dt data-i18n="features.nosample.title"></dt><dd data-i18n="features.nosample.text"></dd>
       </dl>

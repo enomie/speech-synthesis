@@ -1,7 +1,9 @@
 src/
 ├── engine/
 │   ├── audio-host.js
+│   ├── synth-core.js
 │   ├── voice-data.js
+│   ├── voice-plan.js
 │   ├── voice.js
 │   └── voice.test.js
 ├── i18n.js
