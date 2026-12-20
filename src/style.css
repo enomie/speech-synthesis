@@ -9,3 +9,7 @@ label { display: flex; justify-content: space-between; align-items: center; gap:
 button, input, select { font: inherit; padding: .4rem .6rem; }
 button { cursor: pointer; }
 code { word-break: break-all; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+dt { font-weight: 600; margin-top: .4rem; }
+dd { margin: 0; color: #b4b9c6; font-size: .9rem; line-height: 1.4; }
+dl { margin: 0; }

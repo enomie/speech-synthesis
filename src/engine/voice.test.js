@@ -36,6 +36,18 @@ describe('voice phrases', () => {
   });
 });
 
+describe('sentence melody', () => {
+  const last = (t) => { const v = voice.phones(t).filter((p) => p.voiced); return v[v.length - 1]; };
+  it('lifts the end of a question', () => {
+    expect(last('help?').pitchDrop).toBeLessThan(0);
+    expect(last('help?').pitchOffset).toBeGreaterThan(last('help').pitchOffset);
+  });
+  it('lets a statement settle: softer and falling more', () => {
+    expect(last('help.').intensity).toBeLessThan(last('help').intensity);
+    expect(last('help.').pitchDrop).toBeGreaterThan(last('help').pitchDrop);
+  });
+});
+
 describe('voice profile', () => {
   it('gives the female voice higher pitch and formants', () => {
     const male = voice.profile('male', 'a'), female = voice.profile('female', 'a');

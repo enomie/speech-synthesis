@@ -2,6 +2,7 @@
 import { createAudioHost } from './engine/audio-host.js';
 import { createVoice } from './engine/voice.js';
 import { applyTranslations } from './i18n.js';
+import { GRUNT_BUTTONS } from './vocabulary.js';
 
 const host = createAudioHost();
 const voice = createVoice(host);
@@ -19,8 +20,11 @@ function sayText() {
 
 $('start').addEventListener('click', startAudio);
 $('say').addEventListener('click', sayText);
-$('impact').addEventListener('click', () => { startAudio(); voice.impact(num('strength'), $('gender').value, num('pitchScale')); });
-$('jump').addEventListener('click', () => { startAudio(); voice.jump($('gender').value, num('pitchScale')); });
-$('splat').addEventListener('click', () => { startAudio(); voice.splat($('gender').value, num('pitchScale')); });
+for (const text of GRUNT_BUTTONS) {
+  const button = document.createElement('button');
+  button.textContent = text;
+  button.addEventListener('click', () => { $('text').value = text; sayText(); });
+  $('grunts').append(button);
+}
 $('language').addEventListener('change', (e) => applyTranslations(document, e.target.value));
 applyTranslations(document, 'en');

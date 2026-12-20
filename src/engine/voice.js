@@ -119,7 +119,7 @@ export function createVoice(A) {
     p.duration *= 1 + (n - 1) * 0.8; p.intensity *= 1 + (n - 1) * 0.04; p.pitchDrop += (n - 1) * 0.012;
     return p;
   }
-  function wordPause(s) { const q = mkPause(s === '!' ? 0.14 : s === '?' ? 0.16 : s === ',' || s === '-' ? 0.09 : s === "'" ? 0.025 : 0.07); if (s === '!') q.bang = true; return q; }
+  function wordPause(s) { const q = mkPause(s === '!' ? 0.14 : s === '?' ? 0.16 : s === '.' ? 0.18 : s === ',' || s === '-' ? 0.09 : s === "'" ? 0.025 : 0.07); if (s === '!' || s === '?' || s === '.') q.mark = s; return q; }
   const cons = (sym, c, over) => mkPhone(sym, Object.assign({}, c, over || {}));
 
   function consumeCluster(text, i) {
@@ -170,14 +170,14 @@ export function createVoice(A) {
     phones.forEach((p, i) => {
       if (p.kind === 'pause') {
         accent = true;
-        if (p.bang) { // "!" stresses the word before it: louder, last sound held longer and falling less
-          let last = true;
-          for (let j = i - 1; j >= 0 && phones[j].kind !== 'pause'; j--) {
-            const q = phones[j];
-            if (!q.voiced) continue;
-            q.intensity *= 1.18;
-            if (last) { q.duration *= 1.2; q.pitchDrop = Math.max(0, q.pitchDrop - 0.03); last = false; }
-          }
+        if (p.mark) { // the sign before a pause shapes the word before it, last voiced sound first
+          const word = [];
+          for (let j = i - 1; j >= 0 && phones[j].kind !== 'pause'; j--) if (phones[j].voiced) word.push(phones[j]);
+          word.forEach((q, n) => {
+            if (p.mark === '!') { q.intensity *= 1.18; if (n === 0) { q.duration *= 1.2; q.pitchDrop = Math.max(0, q.pitchDrop - 0.03); } } // stress: louder, held, falls less
+            else if (p.mark === '?') { q.pitchOffset += 0.05; if (n === 0) { q.duration *= 1.25; q.pitchDrop = -0.22; } } // question: the voice lifts at the end
+            else { q.intensity *= 0.92; if (n === 0) { q.duration *= 1.15; q.pitchDrop += 0.07; } } // statement: softer, settles down
+          });
         }
         return;
       }

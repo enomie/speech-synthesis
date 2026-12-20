@@ -37,6 +37,9 @@ export const ACTIONS = {
   setMuted: 'setMuted',
 };
 
+/** The 12 ready-made grunts shown as buttons in the playground. */
+export const GRUNT_BUTTONS = ['ouch!', 'oof', 'hey!', 'ugh', 'argh!', 'help!', 'whee!', 'hup!', 'nooo!', 'blegh', 'mama!', 'aaargh!'];
+
 /** Allowed values of gender. */
 export const GENDERS = ['male', 'female'];
 
