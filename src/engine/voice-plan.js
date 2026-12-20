@@ -12,6 +12,7 @@ const STOP_CLOSURE = 0.5; // share of a stop that is closure (voice bar or silen
 const FRICATIVE_VOICE = 0.35; // level of the voice in a voiced fricative (v z zh): a weak buzz under the noise
 const FRICATIVE_FIRST_FORMANT = 300; // its first formant stays low like a voice bar; a high one would make the buzz sound like a vowel (a quack)
 const NASAL = { level: 0.55, damping: 2.2, vowelLevel: 0.85, vowelDamping: 1.5 }; // a nasal murmur is quieter than a vowel and its resonances are wide (muffled)
+const NASAL_BRANCH = { pole: 270, zero: { m: 1000, n: 1500, default: 1800 }, mix: 1, vowelMix: 0.45 }; // nasal side branch: pole Hz, zero Hz by place (lips, tongue tip, others), share of it in a nasal and in a nasal vowel; scaled by tuning.nasal
 const TRILL_PERIOD = 0.045; // seconds per tap of a trilled rr
 const QUICK_ONSET = 0.01; // seconds a sound after a consonant takes to reach its formants: slow glides would sound like a quack
 const FINAL_STOP = { burst: 1.2, puff: 1.5, length: 1.2 }; // a stop before a pause (hap!) is released audibly: stronger burst, bigger puff, longer
@@ -79,7 +80,7 @@ const isContinuant = (p) => !!p && p.voiced && p.kind !== 'stop' && p.kind !== '
  */
 export function planFrames({ phones, starts, melody, vs, tuning, seconds }) {
   const frames = createFrames(Math.ceil(seconds / FRAME_SECONDS) + 2);
-  const track = { f0: createTrack(), f1: createTrack(), f2: createTrack(), f3: createTrack(), gain3: createTrack(1), damping: createTrack(1), av: createTrack(0), ah: createTrack(0), af: createTrack(0), vibrato: createTrack(0), filterFreq: createTrack(), filterQ: createTrack(), filter2Freq: createTrack(), filter2Q: createTrack() };
+  const track = { f0: createTrack(), f1: createTrack(), f2: createTrack(), f3: createTrack(), gain3: createTrack(1), damping: createTrack(1), nasalMix: createTrack(0), nasalZero: createTrack(), nasalPole: createTrack(), av: createTrack(0), ah: createTrack(0), af: createTrack(0), vibrato: createTrack(0), filterFreq: createTrack(), filterQ: createTrack(), filter2Freq: createTrack(), filter2Q: createTrack() };
   const formant = (raw, brightness) => clamp(raw * vs.formantScale * (0.9 + vs.brightness * 0.24 + brightness * 0.08), 120, 4200);
 
   /** Noise of a phone from t0 for `dur` seconds through its frication filter. */
@@ -122,6 +123,13 @@ export function planFrames({ phones, starts, melody, vs, tuning, seconds }) {
     });
     const damping = p.kind === 'nasal' ? NASAL.damping : p.nasalized ? NASAL.vowelDamping : 1;
     track.damping.add(a, damping); track.damping.add(b, damping);
+    const branch = p.kind === 'nasal' ? NASAL_BRANCH.mix : p.nasalized ? NASAL_BRANCH.vowelMix : 0;
+    track.nasalMix.add(a, branch * tuning.nasal); track.nasalMix.add(b, branch * tuning.nasal);
+    if (branch) {
+      const zero = NASAL_BRANCH.zero[p.symbol] || NASAL_BRANCH.zero.default;
+      track.nasalZero.add(a, zero * vs.formantScale); track.nasalZero.add(b, zero * vs.formantScale);
+      track.nasalPole.add(a, NASAL_BRANCH.pole * vs.formantScale); track.nasalPole.add(b, NASAL_BRANCH.pole * vs.formantScale);
+    }
     track.gain3.add(a, 1 + R_EMPHASIS.thirdFormant * rhotic); track.gain3.add(b, 1 + R_EMPHASIS.thirdFormant * rhotic);
 
     if (p.voiced) { // pitch runs on through the voiced sounds

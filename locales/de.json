@@ -65,5 +65,10 @@
   "languages.say": "Sprechen",
   "features.languages.title": "Jede Sprache",
   "features.languages.text": "Die Stimme spricht Laute, keine Wörter einer Sprache. Eine Sprache ist nur eine Art, ihre Laute mit den Buchstaben der Stimme zu schreiben: Nasalvokale für Französisch, das Rachen-h und das gerollte r für Arabisch, getrenntes s und t für Spanisch.",
-  "knobs.hiss": "Zischen von s, sch"
+  "knobs.hiss": "Zischen von s, sch",
+  "knobs.nasal": "Nasenklang von m, n",
+  "nasals.title": "Nasale",
+  "nasals.hint": "m, n, ng und Nasalvokale. Regler: Nasenklang. Bei 0 sind sie nur gedämpfte Vokale; eingeschaltet nimmt die Nase ein Band aus dem Klang und fügt ein tiefes Brummen hinzu, wie bei einer echten Nase.",
+  "features.nasals.title": "Nasen-Nebenweg",
+  "features.nasals.text": "Nasale bekommen eine Kerbe (Anti-Resonanz), deren Lage vom Laut abhängt (Lippen, Zungenspitze, hinten), plus eine zusätzliche tiefe Resonanz. Nasalvokale bekommen einen schwächeren Anteil davon."
 }

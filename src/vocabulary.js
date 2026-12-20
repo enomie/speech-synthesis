@@ -23,6 +23,7 @@ export const TERMS = {
   breathiness: 'Breath noise mixed into voiced sounds. Not: hiss, air.',
   tractSize: 'Length of the vocal tract: longer = lower formants; follows gender and a deeper pitchScale. Not: head size, formantShift.',
   hiss: 'Loudness and brightness of the sibilants (s, sh, z). Not: noise, sibilance.',
+  nasal: 'The nose branch of the voice: a notch and an extra low resonance that make m, n, ng and nasal vowels sound nasal. Not: nasalization, murmur.',
   liquid: 'The r and l sounds. Not: semivowel, approximant.',
   burst: 'The short noise puff when a stop sound (b d g, p t k) opens. Not: click, pop.',
   vibrato: 'Slow regular pitch wave on a held vowel. Not: tremolo, wobble.',
@@ -76,6 +77,7 @@ export const KNOBS = [
   { key: 'size', label: 'knobs.size', min: 0, max: 1.5, step: 0.1, value: 1, tuning: true },
   { key: 'burst', label: 'knobs.burst', min: 0, max: 3, step: 0.1, value: 1, tuning: true },
   { key: 'liquid', label: 'knobs.liquid', min: 0, max: 3, step: 0.1, value: 1, tuning: true },
+  { key: 'nasal', label: 'knobs.nasal', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
   { key: 'hiss', label: 'knobs.hiss', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
 ];
 
@@ -94,6 +96,9 @@ export const TEST_CONSONANTS = ['aarg!', 'aaarg!', 'ag ig ug', 'mor.', 'pliiz no
 
 /** Test texts for the voice quality section: held vowels, nasals, breathy sounds, a sentence. Also try the gender and pitch scale above. */
 export const TEST_QUALITY = ['aa ee ii oo uu', 'mama mimi mumu', 'hoo hoo hoo!', 'haa, sshh, hooo', 'oo noo, hau ar ju?'];
+
+/** Test texts for the nasal section: m n ng between vowels, nasal vowels, words with several nasals. */
+export const TEST_NASALS = ['mamama nanana', 'maa naa ngaa', 'mim nin num', 'bõ mã', 'mama mimi mumu', 'nain nain, namen manen'];
 
 export const TEST_UMLAUTS = ['ii üü uu', 'ee ää aa', 'oo öö uu', 'müde', 'shöön', 'bääre', 'hüüte', 'häuzer'];
 
@@ -121,6 +126,7 @@ export const TERMS_DE = {
   breathiness: 'Hauchigkeit',
   tractSize: 'Vokaltrakt-Größe',
   hiss: 'Zischen',
+  nasal: 'Nasenklang',
   liquid: 'Fließlaut',
   burst: 'Knall',
   vibrato: 'Vibrato',

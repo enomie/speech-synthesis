@@ -3,7 +3,7 @@
 What the voice still lacks, compared to classic formant synths (Klatt, eSpeak NG), diphone/HMM voices (MBROLA, Festival) and neural voices (Piper, Kokoro). Ordered by audible gain per effort. Judge by ear in the playground; each item that gets built needs its own playground section.
 
 ## Source (the voice itself)
-1. **Nasal antiresonance.** Nasals and nasal vowels only get wider formants (`damping`). Klatt uses a pole/zero pair; without the zero, m/n/ng sound like muffled vowels.
+1. ~~Nasal antiresonance~~ done: nasal side branch (notch + low pole), knob `nasal`.
 2. **Parallel branch for fricatives and bursts.** Frication is added after the cascade through one or two filters. Klatt/eSpeak run a parallel formant bank with its own amplitude per formant, so s, sh, f, h and voiced fricatives (z, v) get a real spectrum and a buzz underneath.
 3. **Voiced fricatives and breathy stops.** Voiced + noise at the same time is only partly modeled; no voice bar in b/d/g closures, no aspiration after p/t/k.
 4. **Source variety.** One pulse shape; no creak (vocal fry) at phrase ends, no amplitude shimmer, no diplophony, no pitch-dependent spectral tilt (loud/pressed vs. soft voices), no open-quotient change with intensity.

@@ -29,7 +29,7 @@ export function formantScale(tract, pitchScale, size) {
 export function createVoice(A) {
   const V = { bus: null, cur: null, busyUntil: 0, lastPhrase: '' };
   /** Live knobs of the playground: 1 = default, 0 = off. */
-  V.tuning = { melody: 1, vibrato: 1, jitter: 1, burst: 1, liquid: 1, glottal: 1, breath: 1, size: 1, hiss: 1 };
+  V.tuning = { melody: 1, vibrato: 1, jitter: 1, burst: 1, liquid: 1, nasal: 1, glottal: 1, breath: 1, size: 1, hiss: 1 };
   const JITTER = 0.004; // random pitch wobble of a living voice (relative)
   const MAX_PEAK = 0.95; // highest sample value of a rendered utterance
   const MIN_SPACING = 0.4; // seconds between the starts of two grunts: faster hits are ignored (the splat always speaks)

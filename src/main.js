@@ -2,7 +2,7 @@
 import { createAudioHost } from './engine/audio-host.js';
 import { createVoice } from './engine/voice.js';
 import { applyTranslations } from './i18n.js';
-import { KNOBS, LANGUAGES, GRUNT_BUTTONS, TEST_SENTENCES, TEST_CONSONANTS, TEST_QUALITY, TEST_SPELLING, TEST_UMLAUTS } from './vocabulary.js';
+import { KNOBS, LANGUAGES, GRUNT_BUTTONS, TEST_SENTENCES, TEST_CONSONANTS, TEST_QUALITY, TEST_SPELLING, TEST_UMLAUTS, TEST_NASALS } from './vocabulary.js';
 
 const host = createAudioHost();
 const voice = createVoice(host);
@@ -26,7 +26,7 @@ for (const text of GRUNT_BUTTONS) {
   button.addEventListener('click', () => { $('text').value = text; sayText(); });
   $('grunts').append(button);
 }
-for (const [list, container] of [[TEST_SENTENCES, 'sentences'], [TEST_QUALITY, 'quality'], [TEST_CONSONANTS, 'consonants'], [TEST_SPELLING, 'spelling'], [TEST_UMLAUTS, 'umlauts']]) {
+for (const [list, container] of [[TEST_SENTENCES, 'sentences'], [TEST_QUALITY, 'quality'], [TEST_CONSONANTS, 'consonants'], [TEST_SPELLING, 'spelling'], [TEST_UMLAUTS, 'umlauts'], [TEST_NASALS, 'nasals']]) {
   for (const text of list) {
     const button = document.createElement('button');
     button.textContent = text;

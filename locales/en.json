@@ -65,5 +65,10 @@
   "languages.say": "Say",
   "features.languages.title": "Any language",
   "features.languages.text": "The voice speaks sounds, not words of one language. A language is only a way of writing its sounds in the voice's letters: nasal vowels for French, the pharyngeal h and the trilled r for Arabic, separate s and t for Spanish.",
-  "knobs.hiss": "Hiss of s, sh"
+  "knobs.hiss": "Hiss of s, sh",
+  "knobs.nasal": "Nasal sound of m, n",
+  "nasals.title": "Nasals",
+  "nasals.hint": "m, n, ng and nasal vowels. Control: nasal sound. At 0 they are only muffled vowels; with it on, the nose takes out a band of the sound and adds a low hum, as in a real nose.",
+  "features.nasals.title": "Nasal side branch",
+  "features.nasals.text": "Nasals get a notch (an anti-resonance) whose place depends on the sound (lips, tongue tip, back), plus an extra low resonance. Nasal vowels get a lighter share of it."
 }

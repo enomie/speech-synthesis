@@ -11,6 +11,7 @@ const PRE_EMPHASIS = 0.8; // share of the previous sample taken off the voice: l
 const TURBULENCE_RATE = 40; // Hz: how fast the loudness of frication noise wanders
 const BURST_ATTACK = 0.0008; // seconds a burst takes to reach its level
 const UPDATE_EVERY = 8; // samples between coefficient updates
+const NASAL_BANDWIDTHS = { zero: 120, pole: 100 }; // Hz: width of the nasal notch and of the extra nasal resonance
 const PULSE = { open: 0.4, close: 0.16 }; // glottal pulse: opening and closing share of the period
 
 /** All parameters of the voice over time, one value per frame (FRAME_SECONDS apart). */
@@ -18,6 +19,7 @@ export function createFrames(count) {
   const array = () => new Float32Array(count);
   return {
     count, f0: array(), av: array(), ah: array(), af: array(), f1: array(), f2: array(), f3: array(), gain3: array().fill(1), damping: array().fill(1),
+    nasalMix: array(), nasalZero: array().fill(1000), nasalPole: array().fill(270), // nasal side branch: how much of it is in the path, and where its zero and pole sit (Hz)
     vibrato: array(), filterFreq: array(), filterQ: array(), filterType: new Uint8Array(count),
     filter2Freq: array(), filter2Q: array(), filter2Type: new Uint8Array(count), // optional second stage of the frication filter (sibilants: a highpass and a lowpass)
     events: [], // bursts: short noise clicks that need finer timing than a frame
@@ -39,7 +41,17 @@ export function glottalPulse(phase) {
 
 function resonator(freq, bandwidth, T) {
   const c = -Math.exp(-2 * Math.PI * bandwidth * T), b = 2 * Math.exp(-Math.PI * bandwidth * T) * Math.cos(2 * Math.PI * freq * T);
-  return { a: 1 - b - c, b, c, y1: 0, y2: 0 };
+  return { a: 1 - b - c, b, c, y1: 0, y2: 0, x1: 0, x2: 0, zeroA: 1, zeroB: 0, zeroC: 0 };
+}
+/** Anti-resonator (a notch, gain 1 at DC): the zero of a nasal. State: x1, x2. */
+function setAntiResonator(r, freq, bandwidth, T) {
+  setResonator(r, freq, bandwidth, T);
+  r.zeroA = 1 / r.a; r.zeroB = -r.b / r.a; r.zeroC = -r.c / r.a;
+}
+function runAntiResonator(r, x) {
+  const y = r.zeroA * x + r.zeroB * r.x1 + r.zeroC * r.x2;
+  r.x2 = r.x1; r.x1 = x;
+  return y;
 }
 function setResonator(r, freq, bandwidth, T) {
   r.c = -Math.exp(-2 * Math.PI * bandwidth * T);
@@ -78,6 +90,7 @@ export function renderFrames(frames, sampleRate, options = {}) {
   const T = 1 / sampleRate, hop = FRAME_SECONDS * sampleRate, total = Math.max(1, Math.floor((frames.count - 1) * hop));
   const out = new Float32Array(total);
   const res = [resonator(500, bandwidths[0], T), resonator(1500, bandwidths[1], T), resonator(2500, bandwidths[2], T), resonator(upper[0], upper[1], T)];
+  const nasalZero = resonator(1000, NASAL_BANDWIDTHS.zero, T), nasalPole = resonator(270, NASAL_BANDWIDTHS.pole, T);
   const filter = newFilter(), filter2 = newFilter();
   const turbulenceCoefficient = 1 - Math.exp(-2 * Math.PI * TURBULENCE_RATE * T), turbulenceScale = 1 / (0.58 * Math.sqrt(turbulenceCoefficient / (2 - turbulenceCoefficient)));
   let wander = 0, filterKind2 = 0;
@@ -94,6 +107,8 @@ export function renderFrames(frames, sampleRate, options = {}) {
       setResonator(res[0], at(frames.f1, k, fr), bandwidths[0] * damp, T);
       setResonator(res[1], at(frames.f2, k, fr), bandwidths[1] * damp, T);
       setResonator(res[2], at(frames.f3, k, fr), bandwidths[2] * damp, T);
+      setAntiResonator(nasalZero, at(frames.nasalZero, k, fr), NASAL_BANDWIDTHS.zero, T);
+      setResonator(nasalPole, at(frames.nasalPole, k, fr), NASAL_BANDWIDTHS.pole, T);
       filterKind = frames.filterType[fr < 0.5 ? k : k + 1];
       if (filterKind) setFilter(filter, filterKind, at(frames.filterFreq, k, fr), at(frames.filterQ, k, fr), sampleRate);
       filterKind2 = frames.filter2Type[fr < 0.5 ? k : k + 1];
@@ -110,6 +125,11 @@ export function renderFrames(frames, sampleRate, options = {}) {
       excitation = av * tilt * 14 + ah * ASPIRATION_GAIN * (random() * 2 - 1);
     }
     let voice = excitation;
+    const nasal = at(frames.nasalMix, k, fr);
+    if (nasal > 0.001) { // the nose as a side branch: a notch takes energy out, an extra low resonance puts some in
+      voice += nasal * (runAntiResonator(nasalZero, voice) - voice);
+      voice += nasal * (runResonator(nasalPole, voice) - voice);
+    } else { nasalZero.x2 = nasalZero.x1; nasalZero.x1 = voice; runResonator(nasalPole, voice); }
     for (let r = 0; r < 4; r++) { voice = runResonator(res[r], voice); if (r === 2) voice *= at(frames.gain3, k, fr); } // keeps ringing after the voice stops
     const emphasized = voice - emphasis * previous;
     previous = voice;

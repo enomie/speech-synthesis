@@ -329,3 +329,21 @@ describe('say without audio', () => {
     expect(voice.impact(0.5, 'male', 1)).toBe(false);
   });
 });
+
+describe('nasal side branch', () => {
+  const seeded = () => { let seed = 5; return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; };
+  const render = (text, nasal) => { const v = createVoice({}); v.tuning.nasal = nasal; return v.render(text, 'male', 1, 1, 22050, seeded()); };
+  it('is switched off by the knob and leaves other sounds untouched', () => {
+    expect(render('autsch!', 1).samples).toEqual(render('autsch!', 0).samples);
+    expect(render('mama', 1).samples).not.toEqual(render('mama', 0).samples);
+  });
+  it('plans the branch for nasals and nasal vowels only', () => {
+    const mix = (text) => Math.max(...render(text, 1).frames.nasalMix);
+    expect(mix('mama')).toBeGreaterThan(mix('bõ'));
+    expect(mix('bõ')).toBeGreaterThan(0);
+    expect(mix('baba')).toBe(0);
+  });
+  it('renders finite samples', () => {
+    expect(render('nain nain, namen manen', 1).samples.every(Number.isFinite)).toBe(true);
+  });
+});
