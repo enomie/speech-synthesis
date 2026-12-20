@@ -6,7 +6,7 @@ import { FRAME_SECONDS, FILTER_TYPES, createFrames, createBurst } from './synth-
 
 export const BREATH_LEVEL = 0.5; // breath noise in voiced sounds: this share of the voice's breath value, scaled by tuning.breath
 export const DROP_SHARE = 0.6; // share of a phone's own pitch fall that is kept: the sentence melody carries the rest
-export const R_EMPHASIS = { loudness: 0.4, thirdFormant: 0.8 }; // extra loudness and third formant of an r, scaled by tuning.liquid
+export const R_EMPHASIS = { loudness: 0.15, thirdFormant: 0.35 }; // extra loudness and third formant of an r, scaled by tuning.liquid
 export const VIBRATO = { depth: 0.011, minDuration: 0.14 }; // slow pitch wave on held vowels
 const STOP_CLOSURE = 0.5; // share of a stop that is closure (voice bar or silence) before the burst
 const FRICATIVE_VOICE = 0.35; // level of the voice in a voiced fricative (v z zh): a weak buzz under the noise
@@ -49,7 +49,7 @@ function createTrack(before) {
 }
 
 // Sibilant plateau: lower edge (highpass Hz, Q), upper edge (lowpass Hz, Q), level factor. The edge rises a little with a brighter voice.
-const SIBILANT = { s: { low: 3600, lowQ: 0.8, high: 7200, highQ: 0.7, level: 1 }, sh: { low: 1700, lowQ: 0.7, high: 4800, highQ: 0.7, level: 1 } }; // a spectral centre far above these edges (10 kHz and more) sounds like a hi-hat
+const SIBILANT = { s: { low: 3000, lowQ: 0.5, high: 6200, highQ: 0.55, level: 1.6 }, sh: { low: 1500, lowQ: 0.55, high: 4300, highQ: 0.6, level: 1.3 } }; // a spectral centre far above these edges (10 kHz and more) sounds like a hi-hat
 const SIBILANT_ATTACK = 0.03, SIBILANT_TAIL = 0.015; // seconds a sibilant takes to swell, and how long it fades on into the next sound
 const AFFRICATES = { ts: 'tip', tsh: 'tip', pf: 'lips' }; // a stop's closure and burst come first, then the hiss
 const ROUNDED = ['o', 'u', 'ü', 'ö', 'õ']; // vowels with rounded lips: a sibilant next to them sounds lower

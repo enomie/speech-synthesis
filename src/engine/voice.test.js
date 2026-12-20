@@ -206,7 +206,7 @@ describe('voice render', () => {
     expect(Math.abs(frames.f1[j] - frames.f1[j + 4])).toBeLessThan(100);
   });
   it('makes s and sh a broad plateau through two filter stages, not a narrow band', () => {
-    for (const [text, low, high] of [['sa', 3500, 5500], ['sha', 1800, 3000]]) {
+    for (const [text, low, high] of [['sa', 2800, 4500], ['sha', 1400, 2600]]) {
       const { frames } = voice.render(text, 'male', 1, 1, 22050, seeded());
       let j = 0;
       for (let k = 0; k < frames.count; k++) if (frames.af[k] > frames.af[j]) j = k;
