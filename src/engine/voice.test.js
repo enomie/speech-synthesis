@@ -1,0 +1,66 @@
+import { describe, it, expect } from 'vitest';
+import { createVoice, reverbMix } from './voice.js';
+
+const voice = createVoice({});
+
+describe('voice phrases', () => {
+  it('has 20 distinct phrases that all turn into phones', () => {
+    expect(voice.PHRASES).toHaveLength(20);
+    expect(new Set(voice.PHRASES.map((p) => p[0])).size).toBe(20);
+    for (const [text] of voice.PHRASES) {
+      const phones = voice.phones(text);
+      expect(phones.some((p) => p.kind !== 'pause')).toBe(true);
+      expect(phones.every((p) => isFinite(p.duration) && p.duration > 0)).toBe(true);
+    }
+  });
+
+  it('offers at least two phrases for every impact strength', () => {
+    for (let i = 0; i <= 20; i++) {
+      const k = i / 20;
+      expect(voice.PHRASES.filter((p) => k >= p[1] && k <= p[2]).length).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('makes jump and splat grunts speakable', () => {
+    for (const t of [...voice.JUMP_GRUNTS, ...voice.SPLAT_GRUNTS]) {
+      expect(voice.phones(t).some((p) => p.kind !== 'pause')).toBe(true);
+    }
+  });
+
+  it('stresses a word followed by "!"', () => {
+    const voiced = (list) => list.filter((p) => p.voiced);
+    const plain = voiced(voice.phones('help')), bang = voiced(voice.phones('help!'));
+    const a = plain[plain.length - 1], b = bang[bang.length - 1];
+    expect(b.intensity).toBeGreaterThan(a.intensity);
+    expect(b.duration).toBeGreaterThan(a.duration);
+  });
+});
+
+describe('voice profile', () => {
+  it('gives the female voice higher pitch and formants', () => {
+    const male = voice.profile('male', 'a'), female = voice.profile('female', 'a');
+    expect(female.pitch).toBeGreaterThan(male.pitch);
+    for (let i = 0; i < 3; i++) expect(female.formants[i]).toBeGreaterThan(male.formants[i]);
+  });
+});
+
+describe('reverbMix', () => {
+  it('stays tiny and grows with a deeper voice', () => {
+    const sum = (m) => m[0] + m[1] + m[2];
+    let previous = 0;
+    for (let pitch = 240; pitch >= 90; pitch -= 10) {
+      const wet = sum(reverbMix(pitch));
+      expect(wet).toBeGreaterThanOrEqual(0.06 - 1e-9);
+      expect(wet).toBeLessThanOrEqual(0.14 + 1e-9);
+      expect(wet).toBeGreaterThanOrEqual(previous - 1e-9);
+      previous = wet;
+    }
+  });
+});
+
+describe('say without audio', () => {
+  it('returns false when no audio context exists', () => {
+    expect(voice.say('ouch!', 'male', 1, 1)).toBe(false);
+    expect(voice.impact(0.5, 'male', 1)).toBe(false);
+  });
+});

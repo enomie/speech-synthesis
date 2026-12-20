@@ -1,0 +1,20 @@
+{
+  "name": "speech-synthesis",
+  "version": "0.1.0",
+  "description": "Standalone workbench for the phonetic grunt voice (Web Audio, no samples).",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vitest run && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "tree": "node scripts/src-tree.mjs",
+    "backup": "node scripts/backup.mjs"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0",
+    "vitest": "^3.2.0"
+  }
+}

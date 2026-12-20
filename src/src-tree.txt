@@ -1,0 +1,12 @@
+src/
+├── engine/
+│   ├── audio-host.js
+│   ├── voice-data.js
+│   ├── voice.js
+│   └── voice.test.js
+├── i18n.js
+├── i18n.test.js
+├── main.js
+├── style.css
+├── vocabulary.js
+└── vocabulary.test.js

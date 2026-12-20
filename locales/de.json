@@ -1,0 +1,20 @@
+{
+  "app.title": "Sprachsynthese-Spielwiese",
+  "app.start": "Audio starten",
+  "app.started": "Audio läuft",
+  "voice.title": "Stimme",
+  "voice.text": "Text",
+  "voice.gender": "Geschlecht",
+  "voice.male": "Männlich",
+  "voice.female": "Weiblich",
+  "voice.intensity": "Intensität",
+  "voice.pitchScale": "Tonhöhen-Faktor",
+  "voice.say": "Sprechen",
+  "voice.phones": "Laute",
+  "phrases.title": "Aufprall-Phrasen",
+  "phrases.strength": "Aufprallstärke",
+  "phrases.impact": "Aufprall auslösen",
+  "phrases.jump": "Absprung-Grunzer",
+  "phrases.splat": "Aufschlag-Grunzer",
+  "language.label": "Sprache"
+}

@@ -1,0 +1,20 @@
+{
+  "app.title": "Speech Synthesis Playground",
+  "app.start": "Start audio",
+  "app.started": "Audio is running",
+  "voice.title": "Voice",
+  "voice.text": "Text",
+  "voice.gender": "Gender",
+  "voice.male": "Male",
+  "voice.female": "Female",
+  "voice.intensity": "Intensity",
+  "voice.pitchScale": "Pitch scale",
+  "voice.say": "Say",
+  "voice.phones": "Phones",
+  "phrases.title": "Impact phrases",
+  "phrases.strength": "Impact strength",
+  "phrases.impact": "Trigger impact",
+  "phrases.jump": "Jump grunt",
+  "phrases.splat": "Splat grunt",
+  "language.label": "Language"
+}
