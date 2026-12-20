@@ -51,6 +51,13 @@ function runResonator(r, x) {
   r.y2 = r.y1; r.y1 = y;
   return y;
 }
+function newFilter() { return { b0: 0, b1: 0, b2: 0, a1: 0, a2: 0, x1: 0, x2: 0, y1: 0, y2: 0 }; }
+/** One sample through a biquad filter (state kept in `f`). */
+function runFilter(f, x) {
+  const y = f.b0 * x + f.b1 * f.x1 + f.b2 * f.x2 - f.a1 * f.y1 - f.a2 * f.y2;
+  f.x2 = f.x1; f.x1 = x; f.y2 = f.y1; f.y1 = y;
+  return y;
+}
 function setFilter(f, type, freq, q, sampleRate) {
   const w = 2 * Math.PI * Math.min(freq, sampleRate * 0.45) / sampleRate, cosW = Math.cos(w), alpha = Math.sin(w) / (2 * Math.max(0.05, q));
   let b0 = 0, b1 = 0, b2 = 0;
@@ -71,12 +78,11 @@ export function renderFrames(frames, sampleRate, options = {}) {
   const T = 1 / sampleRate, hop = FRAME_SECONDS * sampleRate, total = Math.max(1, Math.floor((frames.count - 1) * hop));
   const out = new Float32Array(total);
   const res = [resonator(500, bandwidths[0], T), resonator(1500, bandwidths[1], T), resonator(2500, bandwidths[2], T), resonator(upper[0], upper[1], T)];
-  const newFilter = () => ({ b0: 0, b1: 0, b2: 0, a1: 0, a2: 0, x1: 0, x2: 0, y1: 0, y2: 0 });
   const filter = newFilter(), filter2 = newFilter();
   const turbulenceCoefficient = 1 - Math.exp(-2 * Math.PI * TURBULENCE_RATE * T), turbulenceScale = 1 / (0.58 * Math.sqrt(turbulenceCoefficient / (2 - turbulenceCoefficient)));
   let wander = 0, filterKind2 = 0;
   const tiltCoefficient = 1 - Math.exp(-2 * Math.PI * (9000 / (1 + 1.2 * softness)) * T);
-  const waiting = frames.events.map((e) => ({ ...e, state: { b0: 0, b1: 0, b2: 0, a1: 0, a2: 0, x1: 0, x2: 0, y1: 0, y2: 0 } })).sort((a, b) => a.time - b.time);
+  const waiting = frames.events.map((e) => ({ ...e, state: newFilter() })).sort((a, b) => a.time - b.time);
   for (const e of waiting) setFilter(e.state, e.type, e.freq, e.q, sampleRate);
   let active = [], nextEvent = 0;
   let previous = 0, phase = 0, wobble = 1, vibratoPhase = 0, tilt = 0, filterKind = 0;
@@ -109,14 +115,8 @@ export function renderFrames(frames, sampleRate, options = {}) {
     previous = voice;
     let noise = 0;
     if (af > 0.0005 && filterKind) {
-      const x = random() * 2 - 1;
-      noise = filter.b0 * x + filter.b1 * filter.x1 + filter.b2 * filter.x2 - filter.a1 * filter.y1 - filter.a2 * filter.y2;
-      filter.x2 = filter.x1; filter.x1 = x; filter.y2 = filter.y1; filter.y1 = noise;
-      if (filterKind2) {
-        const y = filter2.b0 * noise + filter2.b1 * filter2.x1 + filter2.b2 * filter2.x2 - filter2.a1 * filter2.y1 - filter2.a2 * filter2.y2;
-        filter2.x2 = filter2.x1; filter2.x1 = noise; filter2.y2 = filter2.y1; filter2.y1 = y;
-        noise = y;
-      }
+      noise = runFilter(filter, random() * 2 - 1);
+      if (filterKind2) noise = runFilter(filter2, noise);
       wander += turbulenceCoefficient * ((random() * 2 - 1) - wander); // slow random: turbulence makes the loudness of a hiss waver
       noise *= af * Math.max(0.3, 1 + turbulence * wander * turbulenceScale);
     }
@@ -125,9 +125,7 @@ export function renderFrames(frames, sampleRate, options = {}) {
     if (active.length) {
       active = active.filter((e) => now - e.time < e.decay * 8);
       for (const e of active) {
-        const st = e.state, x = random() * 2 - 1, y = st.b0 * x + st.b1 * st.x1 + st.b2 * st.x2 - st.a1 * st.y1 - st.a2 * st.y2;
-        st.x2 = st.x1; st.x1 = x; st.y2 = st.y1; st.y1 = y;
-        noise += y * e.level * Math.exp(-(now - e.time) / e.decay) * Math.min(1, (now - e.time) / BURST_ATTACK);
+        noise += runFilter(e.state, random() * 2 - 1) * e.level * Math.exp(-(now - e.time) / e.decay) * Math.min(1, (now - e.time) / BURST_ATTACK);
       }
     }
     out[i] = emphasized * VOICE_GAIN + noise;
