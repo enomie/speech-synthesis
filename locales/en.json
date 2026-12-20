@@ -27,5 +27,13 @@
   "features.voice.title": "Voice, intensity and pitch",
   "features.voice.text": "Male and female voices differ in pitch, breath and formants. Intensity scales loudness, the pitch scale shifts the voice (lower = heavier). Deep voices get a slightly longer reverb tail.",
   "features.nosample.title": "No recordings",
-  "features.nosample.text": "Everything is synthesized live: sawtooth oscillators, three formant filters per vowel and shaped noise for consonants. A new grunt cuts in over a running one; very fast repeats are ignored."
+  "features.nosample.text": "Everything is synthesized live: sawtooth oscillators, three formant filters per vowel and shaped noise for consonants. A new grunt cuts in over a running one; very fast repeats are ignored.",
+  "melody.title": "Melody and life",
+  "melody.hint": "Test sentences for the sentence melody, vibrato and jitter. Turn a knob to 0 to hear the voice without it.",
+  "melody.melody": "Sentence melody",
+  "melody.vibrato": "Vibrato",
+  "melody.jitter": "Jitter",
+  "melody.off": "All off, then say",
+  "features.life.title": "Sentence melody, vibrato, jitter",
+  "features.life.text": "Each clause falls slowly in pitch, held vowels carry a slight vibrato and the pitch wobbles a tiny bit at random, so the voice sounds alive instead of machine-made."
 }

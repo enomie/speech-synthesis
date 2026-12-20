@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createVoice, reverbMix } from './voice.js';
+import { createVoice, reverbMix, declination, pitchTrack } from './voice.js';
 
 const voice = createVoice({});
 
@@ -45,6 +45,26 @@ describe('sentence melody', () => {
   it('lets a statement settle: softer and falling more', () => {
     expect(last('help.').intensity).toBeLessThan(last('help').intensity);
     expect(last('help.').pitchDrop).toBeGreaterThan(last('help').pitchDrop);
+  });
+});
+
+describe('pitch melody', () => {
+  it('falls slowly over a clause, less in a short one and not much in a question', () => {
+    expect(declination(0, '.', 2)).toBe(1);
+    expect(declination(1, '.', 2)).toBeLessThan(declination(0.5, '.', 2));
+    expect(declination(1, '.', 0.3)).toBeGreaterThan(declination(1, '.', 2));
+    expect(declination(1, '?', 2)).toBeGreaterThan(declination(1, '.', 2));
+  });
+  it('glides exponentially from start to end and wobbles only inside', () => {
+    const pts = pitchTrack(200, 100, 0.2, 0.025, 0.004, () => 1);
+    expect(pts[0]).toEqual([0, 200]);
+    expect(pts[pts.length - 1][1]).toBeCloseTo(100, 6);
+    expect(pts.length).toBe(9);
+    const mid = pts[4][1];
+    expect(mid).toBeGreaterThan(141 * 0.995);
+    expect(mid).toBeLessThan(141.5 * 1.005);
+    const flat = pitchTrack(150, 150, 0.01, 0.025, 0.004, Math.random);
+    expect(flat).toHaveLength(2);
   });
 });
 

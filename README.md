@@ -23,6 +23,8 @@ Development-only project: docs are English; the playground UI has EN + DE.
 
 ## Rules
 
+- Grunts, phrases and test sentences are written phonetically, see `src/vocabulary.js` for the rules.
+- Every voice feature gets its own playground section with test sentences and live knobs (`voice.tuning`).
 - Names come from `src/vocabulary.js`; extend it before introducing a new term.
 - Docs describe, they do not store values: the code and config are the source of truth.
 - Tests sit next to the code (`*.test.js`).

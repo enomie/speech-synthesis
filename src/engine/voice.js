@@ -1,6 +1,6 @@
 // Grunt voice: text -> phonemes -> Web Audio (sawtooth oscillators + three band-pass formants + noise bursts).
 // Ported from the Apokalypto phonetic grunt synth. No sample files.
-// Usage: const voice = createVoice(host); voice.say('ouch!', 'female', 1, 1);
+// Usage: const voice = createVoice(host); voice.say('autsch!', 'female', 1, 1);
 // `host` is the audio environment (see audio-host.js): { ctx, bus, vrev, noise, muted, voiceReverb(pitch) }.
 // Text -> phonemes (voice.phones) is pure and needs no audio context.
 import * as D from './voice-data.js';
@@ -12,8 +12,30 @@ export function reverbMix(pitch) {
   return [wet * s, wet * (1 - s - l), wet * l];
 }
 
+/** Pitch factor of the sentence melody at progress `u` (0..1) of a clause that lasts `seconds`: a slow fall (declination), shallower in short clauses; a question keeps its pitch. */
+export function declination(u, mark, seconds, scale = 1) {
+  const depth = (mark === '?' ? 0.03 : 0.1) * scale * Math.max(0, Math.min(1, seconds / 1.5));
+  return 1 - depth * Math.max(0, Math.min(1, u));
+}
+
+/** Pitch track of a phone as [time offset s, Hz] points: an exponential glide from `from` to `to`, with a small random wobble (jitter, relative) inside. */
+export function pitchTrack(from, to, dur, step, jitter, random) {
+  const n = Math.max(1, Math.ceil(dur / step)), pts = [];
+  for (let k = 0; k <= n; k++) {
+    const wobble = k === 0 || k === n ? 1 : 1 + jitter * (random() * 2 - 1);
+    pts.push([dur * k / n, from * Math.pow(to / from, k / n) * wobble]);
+  }
+  return pts;
+}
+
 export function createVoice(A) {
   const V = { bus: null, cur: null, busyUntil: 0, lastPhrase: '' };
+  /** Live knobs of the playground: 1 = default, 0 = off. */
+  V.tuning = { melody: 1, vibrato: 1, jitter: 1 };
+  const PITCH_STEP = 0.025; // seconds between the points of a pitch track
+  const JITTER = 0.004; // random pitch wobble of a living voice (relative)
+  const VIBRATO = { rate: 5.3, depth: 0.011, minDuration: 0.14 }; // slow pitch wave on held vowels
+  const DROP_SHARE = 0.6; // share of a phone's own fall that is kept: the sentence melody carries the rest
   const MIN_SPACING = 0.4; // seconds between the starts of two grunts: faster hits are ignored (the splat always speaks)
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const finite = (v, f) => (isFinite(v) ? v : f);
@@ -31,17 +53,17 @@ export function createVoice(A) {
     return { pitch: b.pitch, formants: v.formants.map((f) => f * k) };
   };
   V.reverbMix = reverbMix;
-  /** 20 things a jumper says when something hits: text, and the impact strength (0..1) it fits. */
+  /** 20 things a jumper says (all written phonetically, see vocabulary) when something hits: text, and the impact strength (0..1) it fits. */
   V.PHRASES = [
-    ['oh', 0, 0.3], ['hey!', 0, 0.35], ['umpf', 0, 0.5], ['oof', 0, 0.5], ['whoa!', 0, 0.5],
-    ['ow!', 0.1, 0.6], ['ouch!', 0.1, 0.6], ['mmph', 0.15, 0.6], ['ugh', 0.2, 0.7], ['eek!', 0.2, 0.6],
-    ['hnngh', 0.25, 0.75], ['agh!', 0.3, 0.8], ['oh no!', 0.3, 0.8], ['no no!', 0.3, 0.8], ['argh!', 0.4, 0.9],
-    ['ack', 0.4, 0.9], ['help!', 0.5, 1], ['mama!', 0.5, 1], ['nooo!', 0.6, 1], ['aaargh!', 0.7, 1],
+    ['oo', 0, 0.3], ['hey!', 0, 0.35], ['umpf', 0, 0.5], ['uuf', 0, 0.5], ['woo!', 0, 0.5],
+    ['au!', 0.1, 0.6], ['autsch!', 0.1, 0.6], ['mmf', 0.15, 0.6], ['ukh', 0.2, 0.7], ['iik!', 0.2, 0.6],
+    ['hnng', 0.25, 0.75], ['ag!', 0.3, 0.8], ['oo noo!', 0.3, 0.8], ['noo noo!', 0.3, 0.8], ['aarg!', 0.4, 0.9],
+    ['ak', 0.4, 0.9], ['help!', 0.5, 1], ['mama!', 0.5, 1], ['nooo!', 0.6, 1], ['aaarg!', 0.7, 1],
   ];
 
   /** Take-off and splat grunts: one is picked at random, never the same twice in a row. */
-  V.JUMP_GRUNTS = ['huh', 'hup!', 'hah!', 'hoo!', 'yah!', 'whee!', 'woo!', 'hey ho!'];
-  V.SPLAT_GRUNTS = ['ack', 'ugh!', 'urk', 'oof!', 'gah!', 'blegh', 'umpf!', 'agh!'];
+  V.JUMP_GRUNTS = ['ha', 'hap!', 'haa!', 'huu!', 'yaa!', 'wii!', 'wuu!', 'hey hoo!'];
+  V.SPLAT_GRUNTS = ['ak', 'ukh!', 'erk', 'uuf!', 'gaa!', 'bleg', 'umpf!', 'ag!'];
   const lastPick = {};
   function pickFrom(list, key) {
     const pool = list.filter((t) => t !== lastPick[key]), t = pool[Math.floor(Math.random() * pool.length)];
@@ -237,20 +259,32 @@ export function createVoice(A) {
     src.connect(f); f.connect(g); g.connect(dest);
     src.start(t0, Math.random()); src.stop(end + 0.02);
   }
-  function scheduleVoiced(ctx, dest, vs, p, t0) {
+  function scheduleVoiced(ctx, dest, vs, p, t0, melody) {
     const dur = finite(p.duration, 0.08), end = t0 + dur;
     const peakT = t0 + Math.min(0.04, dur * 0.28), tailT = end - Math.min(0.025, dur * 0.22);
-    const base = clamp(finite(vs.pitch * (1 + p.pitchOffset), vs.pitch), 60, 520);
-    const endP = clamp(base * (1 - finite(p.pitchDrop, 0.08)), 50, 500);
+    const own = vs.pitch * (1 + p.pitchOffset), drop = finite(p.pitchDrop, 0.08);
+    const base = clamp(finite(own * melody[0], vs.pitch), 60, 520);
+    const endP = clamp(finite(own * melody[1] * (1 - (drop > 0 ? drop * DROP_SHARE : drop)), base), 50, 500);
     const vg = ctx.createGain(); vg.connect(dest);
     vg.gain.setValueAtTime(0.0001, t0);
     vg.gain.linearRampToValueAtTime(clamp(vs.intensity * p.intensity, 0.03, 1.35), peakT);
     vg.gain.linearRampToValueAtTime(clamp(vs.intensity * p.intensity * 0.78, 0.02, 1.1), tailT);
     vg.gain.linearRampToValueAtTime(0.0001, end);
     const main = ctx.createOscillator(); main.type = p.kind === 'glide' ? 'triangle' : 'sawtooth';
-    main.frequency.setValueAtTime(base, t0); main.frequency.linearRampToValueAtTime(endP, end);
+    const track = pitchTrack(base, endP, dur, PITCH_STEP, JITTER * V.tuning.jitter, Math.random);
     const sup = ctx.createOscillator(); sup.type = p.kind === 'nasal' || p.kind === 'glide' ? 'sine' : 'triangle';
-    sup.frequency.setValueAtTime(base * 2, t0); sup.frequency.linearRampToValueAtTime(clamp(endP * 2.02, 100, 1100), end);
+    track.forEach(([dt, hz], k) => {
+      const set = k === 0 ? 'setValueAtTime' : 'linearRampToValueAtTime', frac = dt / dur;
+      main.frequency[set](hz, t0 + dt); sup.frequency[set](clamp(hz * (2 + 0.02 * frac), 100, 1100), t0 + dt);
+    });
+    if (p.kind === 'vowel' && dur >= VIBRATO.minDuration && V.tuning.vibrato > 0) { // vibrato: a slow sine on both oscillators, fading in
+      const lfo = ctx.createOscillator(), lg = ctx.createGain(), lg2 = ctx.createGain(), depth = base * VIBRATO.depth * V.tuning.vibrato;
+      lfo.frequency.value = VIBRATO.rate * (0.92 + Math.random() * 0.16);
+      lg.gain.setValueAtTime(0, t0); lg.gain.linearRampToValueAtTime(depth, t0 + dur * 0.6);
+      lg2.gain.setValueAtTime(0, t0); lg2.gain.linearRampToValueAtTime(depth * 2, t0 + dur * 0.6);
+      lfo.connect(lg); lg.connect(main.frequency); lfo.connect(lg2); lg2.connect(sup.frequency);
+      lfo.start(t0); lfo.stop(end + 0.03);
+    }
     const mg = ctx.createGain(); mg.gain.value = p.kind === 'nasal' ? 0.38 : p.kind === 'glide' ? 0.44 : 0.52;
     const sg = ctx.createGain(); sg.gain.value = p.kind === 'glide' ? 0.12 + vs.brightness * 0.05 + p.brightness * 0.03 : 0.2 + vs.brightness * 0.12 + p.brightness * 0.06;
     const mix = ctx.createGain();
@@ -299,11 +333,18 @@ export function createVoice(A) {
     }
     const out = ctx.createGain(); out.connect(ensureBus()); V.cur = out; A.voiceReverb(vs.pitch);
     out.gain.setValueAtTime(0.0001, ctx.currentTime); out.gain.linearRampToValueAtTime(0.95, ctx.currentTime + 0.015);
-    let cur = ctx.currentTime + 0.015;
+    const t00 = ctx.currentTime + 0.015, starts = [], melody = [];
+    let cur = t00;
+    for (let i = 0; i < phones.length; i++) { starts.push(cur); cur += advance(phones[i], phones[i + 1] || null); }
+    for (let i = 0, from = 0; i < phones.length; i++) { // sentence melody: one slow fall per clause (a clause ends at a longer pause)
+      if (phones[i].kind !== 'pause' || phones[i].duration < 0.09) { if (i < phones.length - 1) continue; }
+      const to = phones[i].kind === 'pause' ? i : i + 1, t1 = starts[from], t2 = to < phones.length ? starts[to] : cur, len = Math.max(0.01, t2 - t1), mark = phones[i].mark;
+      for (let j = from; j < to; j++) melody[j] = [declination((starts[j] - t1) / len, mark, len, V.tuning.melody), declination((starts[j] + phones[j].duration - t1) / len, mark, len, V.tuning.melody)];
+      from = i + 1;
+    }
     for (let i = 0; i < phones.length; i++) {
       const p = phones[i];
-      if (p.kind !== 'pause') { if (p.voiced) scheduleVoiced(ctx, out, vs, p, cur); else scheduleNoise(ctx, out, vs, p, cur, p.duration, false); }
-      cur += advance(p, phones[i + 1] || null);
+      if (p.kind !== 'pause') { if (p.voiced) scheduleVoiced(ctx, out, vs, p, starts[i], melody[i] || [1, 1]); else scheduleNoise(ctx, out, vs, p, starts[i], p.duration, false); }
     }
     out.gain.linearRampToValueAtTime(0.0001, cur + 0.06);
     V.busyUntil = ctx.currentTime + MIN_SPACING;
