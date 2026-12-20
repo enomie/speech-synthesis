@@ -11,8 +11,9 @@ export const VIBRATO = { depth: 0.011, minDuration: 0.14 }; // slow pitch wave o
 const STOP_CLOSURE = 0.5; // share of a stop that is closure (voice bar or silence) before the burst
 const FRICATIVE_VOICE = 0.35; // level of the voice in a voiced fricative (v z zh): a weak buzz under the noise
 const FRICATIVE_FIRST_FORMANT = 300; // its first formant stays low like a voice bar; a high one would make the buzz sound like a vowel (a quack)
-const NASAL = { level: 0.55, damping: 2.2, vowelLevel: 0.85, vowelDamping: 1.5 }; // a nasal murmur is quieter than a vowel and its resonances are wide (muffled)
+const NASAL = { level: 0.55, damping: 1.6, vowelLevel: 0.85, vowelDamping: 1.5 }; // a nasal murmur is quieter than a vowel and its resonances are wide (muffled)
 const NASAL_BRANCH = { pole: 270, zero: { m: 1000, n: 1500, default: 1800 }, mix: 1, vowelMix: 0.45 }; // nasal side branch: pole Hz, zero Hz by place (lips, tongue tip, others), share of it in a nasal and in a nasal vowel; scaled by tuning.nasal
+const NASAL_RELEASE = 0.03; // seconds a vowel after a nasal takes to reach its formants: this glide is what tells m from n (the second formant starts at the place of the nasal)
 const TRILL_PERIOD = 0.045; // seconds per tap of a trilled rr
 const QUICK_ONSET = 0.01; // seconds a sound after a consonant takes to reach its formants: slow glides would sound like a quack
 const FINAL_STOP = { burst: 1.2, puff: 1.5, length: 1.2 }; // a stop before a pause (hap!) is released audibly: stronger burst, bigger puff, longer
@@ -114,7 +115,7 @@ export function planFrames({ phones, starts, melody, vs, tuning, seconds }) {
     const aspirated = p.kind === 'stop' && !p.voiced && isContinuant(next); // p t k: the mouth is already shaped for the next vowel while closed, the breath after the burst runs through it
     const from = aspirated ? next.formants : p.formants, fromBrightness = aspirated ? next.brightness : p.brightness;
     const to = aspirated ? next.formants : (p.targetFormants || p.formants), tb = aspirated ? next.brightness : (p.targetBrightness !== null ? p.targetBrightness : p.brightness);
-    const quick = (prev && prev.kind !== 'vowel' && prev.kind !== 'pause') || ['nasal', 'stop', 'fricative', 'fricative-soft', 'aspirate'].indexOf(p.kind) !== -1, a = s + Math.min(quick ? QUICK_ONSET : 0.03, span * 0.3), b = Math.max(a + 0.002, end - Math.min(0.012, span * 0.2));
+    const quick = (prev && prev.kind !== 'vowel' && prev.kind !== 'pause') || ['nasal', 'stop', 'fricative', 'fricative-soft', 'aspirate'].indexOf(p.kind) !== -1, a = s + Math.min(quick ? (prev && prev.kind === 'nasal' && p.kind === 'vowel' ? NASAL_RELEASE : QUICK_ONSET) : 0.03, span * 0.3), b = Math.max(a + 0.002, end - Math.min(0.012, span * 0.2));
     const voicedFricative = p.voiced && (p.kind === 'fricative' || p.kind === 'fricative-soft');
     ['f1', 'f2', 'f3'].forEach((name, n) => {
       const low = voicedFricative && n === 0;

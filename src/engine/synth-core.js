@@ -12,6 +12,7 @@ const TURBULENCE_RATE = 40; // Hz: how fast the loudness of frication noise wand
 const BURST_ATTACK = 0.0008; // seconds a burst takes to reach its level
 const UPDATE_EVERY = 8; // samples between coefficient updates
 const LIMITER_Q = [0.5412, 1.3065]; // Q of the two stages of a 4th-order Butterworth lowpass
+const POLE_SHARE = 0.4; // how much of the extra low nasal resonance is added: too much turns every nasal into the same hum
 const NASAL_BANDWIDTHS = { zero: 120, pole: 100 }; // Hz: width of the nasal notch and of the extra nasal resonance
 const PULSE = { open: 0.4, close: 0.16 }; // glottal pulse: opening and closing share of the period
 
@@ -131,7 +132,7 @@ export function renderFrames(frames, sampleRate, options = {}) {
     const nasal = at(frames.nasalMix, k, fr);
     if (nasal > 0.001) { // the nose as a side branch: a notch takes energy out, an extra low resonance puts some in
       voice += nasal * (runAntiResonator(nasalZero, voice) - voice);
-      voice += nasal * (runResonator(nasalPole, voice) - voice);
+      voice += nasal * POLE_SHARE * (runResonator(nasalPole, voice) - voice);
     } else { nasalZero.x2 = nasalZero.x1; nasalZero.x1 = voice; runResonator(nasalPole, voice); }
     for (let r = 0; r < 4; r++) { voice = runResonator(res[r], voice); if (r === 2) voice *= at(frames.gain3, k, fr); } // keeps ringing after the voice stops
     const emphasized = voice - emphasis * previous;

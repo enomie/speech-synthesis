@@ -377,3 +377,15 @@ describe('band limit', () => {
     expect(on.samples.every(Number.isFinite)).toBe(true);
   });
 });
+
+describe('m and n differ', () => {
+  const seeded = () => { let seed = 2; return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; };
+  it('puts the second formant of m below that of n, in the murmur and as the vowel after it opens', () => {
+    const f2At = (text, offset) => {
+      const v = createVoice({}), r = v.render(text, 'male', 1, 1, 22050, seeded()), i = r.phones.findIndex((p) => p.kind === 'nasal');
+      return r.frames.f2[Math.round((r.starts[i] + r.phones[i].duration + offset) / FRAME_SECONDS)];
+    };
+    expect(f2At('aamaa', -0.03)).toBeLessThan(f2At('aanaa', -0.03) - 300);
+    expect(f2At('aamaa', 0.01)).toBeLessThan(f2At('aanaa', 0.01));
+  });
+});
