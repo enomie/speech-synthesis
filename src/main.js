@@ -2,7 +2,7 @@
 import { createAudioHost } from './engine/audio-host.js';
 import { createVoice } from './engine/voice.js';
 import { applyTranslations } from './i18n.js';
-import { GRUNT_BUTTONS, TEST_SENTENCES, TEST_CONSONANTS, TEST_QUALITY, TEST_SPELLING, TEST_UMLAUTS } from './vocabulary.js';
+import { KNOBS, LANGUAGES, GRUNT_BUTTONS, TEST_SENTENCES, TEST_CONSONANTS, TEST_QUALITY, TEST_SPELLING, TEST_UMLAUTS } from './vocabulary.js';
 
 const host = createAudioHost();
 const voice = createVoice(host);
@@ -15,7 +15,7 @@ function sayText() {
   startAudio();
   const text = $('text').value;
   $('phones').textContent = voice.phones(text).map((p) => p.symbol).join(' ');
-  voice.say(text, $('gender').value, num('intensity'), num('pitchScale'), true);
+  voice.say(text, $('gender').value, num('knob-intensity'), num('knob-pitchScale'), true);
 }
 
 $('start').addEventListener('click', startAudio);
@@ -34,12 +34,35 @@ for (const [list, container] of [[TEST_SENTENCES, 'sentences'], [TEST_QUALITY, '
     $(container).append(button);
   }
 }
-for (const knob of ['melody', 'vibrato', 'jitter', 'burst', 'liquid', 'glottal', 'breath', 'size']) {
-  $('tune-' + knob).addEventListener('input', (e) => { voice.tuning[knob] = Number(e.target.value); });
+function setKnob(knob, value) {
+  $('knob-' + knob.key).value = value;
+  $('knob-' + knob.key + '-value').textContent = value;
+  if (knob.tuning) voice.tuning[knob.key] = Number(value);
 }
-$('tune-off').addEventListener('click', () => { // A/B: the plain voice without melody, vibrato and jitter
-  for (const knob of ['melody', 'vibrato', 'jitter']) { $('tune-' + knob).value = 0; voice.tuning[knob] = 0; }
+for (const knob of KNOBS) {
+  const label = document.createElement('label'), name = document.createElement('span'), input = document.createElement('input'), shown = document.createElement('output');
+  name.dataset.i18n = knob.label;
+  Object.assign(input, { id: 'knob-' + knob.key, type: 'range', min: knob.min, max: knob.max, step: knob.step, value: knob.value });
+  shown.id = 'knob-' + knob.key + '-value'; shown.textContent = knob.value;
+  input.addEventListener('input', () => setKnob(knob, input.value));
+  label.append(name, input, shown);
+  $('knobs').append(label);
+}
+$('knobs-plain').addEventListener('click', () => { // A/B: the plain voice without any of the tuning effects
+  for (const knob of KNOBS) if (knob.tuning) setKnob(knob, 0);
   sayText();
 });
+$('knobs-reset').addEventListener('click', () => { for (const knob of KNOBS) setKnob(knob, knob.value); });
+for (const language of LANGUAGES) {
+  const row = document.createElement('div'), name = document.createElement('strong'), text = document.createElement('span'), phonetic = document.createElement('code'), button = document.createElement('button');
+  row.className = 'language';
+  name.textContent = language.name; name.lang = language.key;
+  text.textContent = language.text; text.lang = language.key; text.dir = language.direction; text.className = 'native';
+  phonetic.textContent = language.phonetic;
+  button.dataset.i18n = 'languages.say';
+  button.addEventListener('click', () => { $('text').value = language.phonetic; sayText(); });
+  row.append(name, text, phonetic, button);
+  $('languages').append(row);
+}
 $('language').addEventListener('change', (e) => applyTranslations(document, e.target.value));
 applyTranslations(document, 'en');

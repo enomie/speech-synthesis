@@ -22,10 +22,21 @@
       <label><span data-i18n="voice.gender"></span>
         <select id="gender"><option value="male" data-i18n="voice.male"></option><option value="female" data-i18n="voice.female"></option></select>
       </label>
-      <label><span data-i18n="voice.intensity"></span> <input id="intensity" type="range" min="0.5" max="1.3" step="0.05" value="1"></label>
-      <label><span data-i18n="voice.pitchScale"></span> <input id="pitchScale" type="range" min="0.7" max="1.4" step="0.01" value="1"></label>
       <button id="say" data-i18n="voice.say"></button>
       <p><span data-i18n="voice.phones"></span>: <code id="phones"></code></p>
+    </section>
+
+    <section>
+      <h2 data-i18n="knobs.title"></h2>
+      <p class="hint" data-i18n="knobs.hint"></p>
+      <div id="knobs" class="knobs"></div>
+      <div class="buttons"><button id="knobs-plain" data-i18n="knobs.plain"></button><button id="knobs-reset" data-i18n="knobs.reset"></button></div>
+    </section>
+
+    <section>
+      <h2 data-i18n="languages.title"></h2>
+      <p class="hint" data-i18n="languages.hint"></p>
+      <div id="languages" class="languages"></div>
     </section>
 
     <section>
@@ -37,27 +48,18 @@
       <h2 data-i18n="melody.title"></h2>
       <p class="hint" data-i18n="melody.hint"></p>
       <div id="sentences" class="list"></div>
-      <label><span data-i18n="melody.melody"></span> <input id="tune-melody" type="range" min="0" max="2" step="0.1" value="1"></label>
-      <label><span data-i18n="melody.vibrato"></span> <input id="tune-vibrato" type="range" min="0" max="3" step="0.1" value="1"></label>
-      <label><span data-i18n="melody.jitter"></span> <input id="tune-jitter" type="range" min="0" max="4" step="0.1" value="1"></label>
-      <button id="tune-off" data-i18n="melody.off"></button>
     </section>
 
     <section>
       <h2 data-i18n="quality.title"></h2>
       <p class="hint" data-i18n="quality.hint"></p>
       <div id="quality" class="list"></div>
-      <label><span data-i18n="quality.glottal"></span> <input id="tune-glottal" type="range" min="0" max="2" step="0.1" value="1"></label>
-      <label><span data-i18n="quality.breath"></span> <input id="tune-breath" type="range" min="0" max="4" step="0.1" value="1"></label>
-      <label><span data-i18n="quality.size"></span> <input id="tune-size" type="range" min="0" max="1.5" step="0.1" value="1"></label>
     </section>
 
     <section>
       <h2 data-i18n="consonants.title"></h2>
       <p class="hint" data-i18n="consonants.hint"></p>
       <div id="consonants" class="list"></div>
-      <label><span data-i18n="consonants.burst"></span> <input id="tune-burst" type="range" min="0" max="3" step="0.1" value="1"></label>
-      <label><span data-i18n="consonants.liquid"></span> <input id="tune-liquid" type="range" min="0" max="3" step="0.1" value="1"></label>
     </section>
 
     <section>
@@ -81,6 +83,7 @@
         <dt data-i18n="features.speakable.title"></dt><dd data-i18n="features.speakable.text"></dd>
         <dt data-i18n="features.accent.title"></dt><dd data-i18n="features.accent.text"></dd>
         <dt data-i18n="features.life.title"></dt><dd data-i18n="features.life.text"></dd>
+        <dt data-i18n="features.languages.title"></dt><dd data-i18n="features.languages.text"></dd>
         <dt data-i18n="features.quality.title"></dt><dd data-i18n="features.quality.text"></dd>
         <dt data-i18n="features.consonants.title"></dt><dd data-i18n="features.consonants.text"></dd>
         <dt data-i18n="features.spelling.title"></dt><dd data-i18n="features.spelling.text"></dd>

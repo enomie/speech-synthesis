@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "tree": "node scripts/src-tree.mjs",
-    "backup": "node scripts/backup.mjs"
+    "backup": "node scripts/backup.mjs",
+    "wav": "node scripts/render-wav.mjs"
   },
   "devDependencies": {
     "vite": "^7.0.0",

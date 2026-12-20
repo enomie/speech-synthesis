@@ -1,6 +1,6 @@
 # speech-synthesis
 
-Standalone workbench for the phonetic grunt voice: text is turned into phones and sung through Web Audio (oscillators, formant filters, noise bursts). No sample files. Developed here independently of the game it came from, so it can be improved and tested on its own.
+Standalone workbench for the phonetic grunt voice: text is turned into phones and rendered to samples by a small formant synth (glottal source, formant resonators, noise), then played through Web Audio. No sample files. Developed here independently of the game it came from, so it can be improved and tested on its own.
 
 Development-only project: docs are English; the playground UI has EN + DE.
 
@@ -16,10 +16,12 @@ Development-only project: docs are English; the playground UI has EN + DE.
 - `src/main.js` – wires the page to the voice.
 - `src/engine/voice-data.js` – phoneme data (vowels, consonants, clusters, word rewrites).
 - `src/engine/voice.js` – text to phones, scheduling of the sound, phrase lists, voice API.
+- `src/engine/voice-plan.js` – phones to parameter frames (pitch, formants, voicing, noise as tracks that glide across sounds).
+- `src/engine/synth-core.js` – frames to samples: glottal pulse source, formant resonators, frication filter. Pure code.
 - `src/engine/audio-host.js` – audio context, master chain, voice bus and reverb, noise buffer.
 - `src/vocabulary.js` – canonical names. Read it before writing code.
 - `src/i18n.js`, `locales/` – UI texts (EN source, DE translation).
-- `scripts/` – tree and backup helpers.
+- `scripts/` – tree, backup and WAV render helpers (`npm run wav -- "text" out.wav` renders a grunt without a browser).
 
 ## Rules
 

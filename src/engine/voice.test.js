@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { createVoice, reverbMix, declination, pitchTrack, glottalAmplitudes, formantScale } from './voice.js';
+import { createVoice, reverbMix, declination, formantScale } from './voice.js';
+import { renderFrames, createFrames, glottalPulse, FRAME_SECONDS } from './synth-core.js';
 import * as D from './voice-data.js';
+import { LANGUAGES } from '../vocabulary.js';
 
 const voice = createVoice({});
 
@@ -55,17 +57,6 @@ describe('pitch melody', () => {
     expect(declination(1, '.', 2)).toBeLessThan(declination(0.5, '.', 2));
     expect(declination(1, '.', 0.3)).toBeGreaterThan(declination(1, '.', 2));
     expect(declination(1, '?', 2)).toBeGreaterThan(declination(1, '.', 2));
-  });
-  it('glides exponentially from start to end and wobbles only inside', () => {
-    const pts = pitchTrack(200, 100, 0.2, 0.025, 0.004, () => 1);
-    expect(pts[0]).toEqual([0, 200]);
-    expect(pts[pts.length - 1][1]).toBeCloseTo(100, 6);
-    expect(pts.length).toBe(9);
-    const mid = pts[4][1];
-    expect(mid).toBeGreaterThan(141 * 0.995);
-    expect(mid).toBeLessThan(141.5 * 1.005);
-    const flat = pitchTrack(150, 150, 0.01, 0.025, 0.004, Math.random);
-    expect(flat).toHaveLength(2);
   });
 });
 
@@ -129,20 +120,184 @@ describe('r after a vowel', () => {
   });
 });
 
-describe('voice source and size', () => {
-  it('lets harmonics fall faster with a bigger tilt', () => {
-    const saw = glottalAmplitudes(10, 1), soft = glottalAmplitudes(10, 1.6);
-    expect(saw[0]).toBe(0);
-    expect(saw[1]).toBe(1);
-    expect(soft[5] / soft[1]).toBeLessThan(saw[5] / saw[1]);
-    expect(soft[10]).toBeLessThan(soft[5]);
-  });
+describe('formant scale', () => {
   it('scales formants with the tract and a deeper voice, and not at size 0', () => {
     expect(formantScale(1.12, 1, 1)).toBeGreaterThan(formantScale(1, 1, 1));
     expect(formantScale(1, 0.7, 1)).toBeLessThan(1);
     expect(formantScale(1, 1.4, 1)).toBeGreaterThan(1);
     expect(formantScale(1.12, 0.7, 0)).toBe(1);
     expect(formantScale(1, 0.01, 1)).toBeGreaterThanOrEqual(0.7);
+  });
+});
+
+describe('synth core', () => {
+  const seeded = () => { let seed = 7; return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; };
+  const steady = (count) => { const f = createFrames(count); f.f0.fill(120); f.av.fill(1); f.f1.fill(800); f.f2.fill(1200); f.f3.fill(2500); return f; };
+  it('closes the glottal pulse: its derivative has no net area', () => {
+    let sum = 0;
+    for (let i = 0; i < 4000; i++) sum += glottalPulse(i / 4000);
+    expect(Math.abs(sum / 4000)).toBeLessThan(0.01);
+  });
+  it('is silent without voicing and noise', () => {
+    const out = renderFrames(createFrames(40), 22050, { random: seeded() });
+    expect(out.every((v) => v === 0)).toBe(true);
+  });
+  it('renders a steady voice with the length of its frames and repeats exactly with the same random', () => {
+    const a = renderFrames(steady(40), 22050, { jitter: 0.004, random: seeded() }), b = renderFrames(steady(40), 22050, { jitter: 0.004, random: seeded() });
+    expect(a.length).toBe(Math.floor(39 * FRAME_SECONDS * 22050));
+    expect(a.every(isFinite)).toBe(true);
+    expect(Math.max(...a)).toBeGreaterThan(0.01);
+    expect(Array.from(a)).toEqual(Array.from(b));
+  });
+  it('puts one pitch period every 1/f0 seconds', () => {
+    const out = renderFrames(steady(200), 22050, { random: seeded() });
+    const top = Math.max(...out), period = 22050 / 120;
+    let peaks = 0, last = -period;
+    for (let i = 4000; i < 4000 + 22050 / 2; i++) if (out[i] > 0.6 * top && out[i] >= out[i - 1] && out[i] >= out[i + 1] && i - last > period * 0.6) { peaks++; last = i; }
+    expect(peaks).toBeGreaterThan(50);
+    expect(peaks).toBeLessThan(75);
+  });
+});
+
+describe('voice render', () => {
+  const seeded = () => { let seed = 3; return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; };
+  it('returns null for nothing to say and finite samples otherwise', () => {
+    expect(voice.render('', 'male', 1, 1, 22050)).toBeNull();
+    const r = voice.render('oo noo, help mii pliiz. autsch!', 'female', 1, 1, 22050, seeded());
+    expect(r.samples.length).toBeGreaterThan(22050 / 2);
+    expect(r.samples.every(isFinite)).toBe(true);
+    expect(Math.max(...r.samples.map(Math.abs))).toBeLessThanOrEqual(0.95 + 1e-6);
+  });
+  it('keeps pitch and formants continuous across a vowel-to-vowel boundary', () => {
+    const { frames } = voice.render('ai', 'male', 1, 1, 22050, seeded());
+    for (let j = 1; j < frames.count; j++) {
+      if (frames.av[j] > 0.1 && frames.av[j - 1] > 0.1) {
+        expect(Math.abs(frames.f0[j] - frames.f0[j - 1])).toBeLessThan(frames.f0[j] * 0.1);
+        expect(Math.abs(frames.f1[j] - frames.f1[j - 1])).toBeLessThan(150);
+      }
+    }
+  });
+  it('keeps the first formant low through a voiced fricative, so "iiz" does not quack', () => {
+    const { frames } = voice.render('iiz', 'male', 1, 1, 22050, seeded());
+    for (let j = 0; j < frames.count; j++) if (frames.av[j] > 0.01) expect(frames.f1[j]).toBeLessThan(400);
+  });
+  it('moves the first formant into and out of a nasal within a few frames, and mutes the nasal', () => {
+    const { frames } = voice.render('mama', 'male', 1, 1, 22050, seeded());
+    let steepest = 0, peak = 0;
+    for (let j = 1; j < frames.count; j++) { steepest = Math.max(steepest, Math.abs(frames.f1[j] - frames.f1[j - 1])); peak = Math.max(peak, frames.av[j]); }
+    expect(steepest).toBeGreaterThan(80);
+    expect(frames.av[Math.round(0.05 / FRAME_SECONDS)]).toBeLessThan(peak * 0.7);
+    expect(Math.max(...frames.damping)).toBeGreaterThan(1.5);
+  });
+  it('releases p t k with a short click and then breath, and never with a broad hiss', () => {
+    for (const [text, low, high] of [['hap', 500, 1200], ['hat', 2000, 4000], ['hak', 1400, 2400]]) {
+      const { frames } = voice.render(text, 'male', 1, 1, 22050, seeded());
+      const click = frames.events[0];
+      expect(click.freq).toBeGreaterThan(low);
+      expect(click.freq).toBeLessThan(high);
+      expect(click.q).toBeLessThan(1);
+      expect(click.decay).toBeLessThan(0.01);
+      expect(Math.max(...frames.ah)).toBeGreaterThan(0.1);
+    }
+  });
+  it('shapes the mouth for the next vowel during a p t k', () => {
+    const { frames } = voice.render('tai', 'male', 1, 1, 22050, seeded());
+    const j = Math.round(frames.events[0].time / FRAME_SECONDS);
+    expect(Math.abs(frames.f1[j] - frames.f1[j + 4])).toBeLessThan(100);
+  });
+  it('makes s and sh a broad plateau through two filter stages, not a narrow band', () => {
+    for (const [text, low, high] of [['sa', 3500, 5500], ['sha', 1800, 3000]]) {
+      const { frames } = voice.render(text, 'male', 1, 1, 22050, seeded());
+      let j = 0;
+      for (let k = 0; k < frames.count; k++) if (frames.af[k] > frames.af[j]) j = k;
+      expect(frames.filterType[j]).toBe(1); // highpass
+      expect(frames.filter2Type[j]).toBe(2); // lowpass
+      expect(frames.filterFreq[j]).toBeGreaterThan(low);
+      expect(frames.filterFreq[j]).toBeLessThan(high);
+      expect(frames.filter2Freq[j]).toBeGreaterThan(frames.filterFreq[j] * 1.5);
+      expect(frames.filterQ[j]).toBeLessThan(1);
+    }
+  });
+  it('opens ts, tsch and pf with a closure and a click, then a hiss that starts at once', () => {
+    for (const text of ['ats', 'atsch', 'apf']) {
+      const { frames } = voice.render(text, 'male', 1, 1, 22050, seeded());
+      expect(frames.events.length).toBe(1);
+      const j = Math.round(frames.events[0].time / FRAME_SECONDS);
+      expect(frames.af[j + 2]).toBeGreaterThan(frames.af[j - 2]);
+    }
+  });
+  it('sinks the sibilant towards a rounded vowel', () => {
+    const edge = (text) => { const { frames } = voice.render(text, 'male', 1, 1, 22050, seeded()); let j = 0; for (let k = 0; k < frames.count; k++) if (frames.af[k] > 0.05) j = k; return frames.filterFreq[j]; };
+    expect(edge('su')).toBeLessThan(edge('sa') * 0.9);
+  });
+  it('turns the hiss knob: quieter and duller at 0', () => {
+    const peak = () => { const { frames } = voice.render('sasa', 'male', 1, 1, 22050, seeded()); return [Math.max(...frames.af), Math.max(...frames.filterFreq)]; };
+    const normal = peak();
+    voice.tuning.hiss = 0;
+    const off = peak();
+    voice.tuning.hiss = 1;
+    expect(off[0]).toBeLessThan(normal[0]);
+    expect(off[1]).toBeLessThan(normal[1]);
+  });
+  it('lets the loudness of a hiss waver with turbulence', () => {
+    const f = createFrames(80); f.af.fill(0.5); f.filterType.fill(1); f.filterFreq.fill(4000); f.filterQ.fill(0.8);
+    const spread = (turbulence) => {
+      const out = renderFrames(f, 22050, { turbulence, random: seeded() });
+      const windows = [];
+      for (let i = 0; i + 220 <= out.length; i += 220) { let e = 0; for (let k = i; k < i + 220; k++) e += out[k] * out[k]; windows.push(Math.sqrt(e / 220)); }
+      const mean = windows.reduce((a, b) => a + b, 0) / windows.length;
+      return Math.sqrt(windows.reduce((a, b) => a + (b - mean) ** 2, 0) / windows.length) / mean;
+    };
+    expect(spread(0.4)).toBeGreaterThan(spread(0) * 1.3);
+  });
+  it('starts and ends in silence', () => {
+    const { frames } = voice.render('mama', 'male', 1, 1, 22050, seeded());
+    expect(frames.av[0]).toBe(0);
+    expect(frames.av[frames.count - 1]).toBe(0);
+  });
+  it('turns the burst knob: b and d open with a burst, at 0 they do not', () => {
+    const base = voice.render('bad', 'male', 1, 1, 22050, seeded()).frames;
+    voice.tuning.burst = 0;
+    const noBurst = voice.render('bad', 'male', 1, 1, 22050, seeded()).frames;
+    voice.tuning.burst = 1;
+    expect(base.events.length).toBe(2);
+    expect(noBurst.events.length).toBe(0);
+  });
+});
+
+describe('languages', () => {
+  const symbols = (text) => voice.phones(text).filter((p) => p.kind !== 'pause').map((p) => p.symbol);
+  it('has five languages with unique keys and a phonetic spelling that follows the letter rules', () => {
+    expect(LANGUAGES.map((l) => l.key)).toEqual(['en', 'de', 'es', 'fr', 'ar']);
+    for (const language of LANGUAGES) {
+      expect(language.phonetic).not.toMatch(/[cqxy]/);
+      expect(voice.phones(language.phonetic).some((p) => p.kind !== 'pause')).toBe(true);
+    }
+  });
+  it('renders every sample to finite samples', () => {
+    let seed = 1;
+    const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (const language of LANGUAGES) {
+      const r = voice.render(language.phonetic, 'male', 1, 1, 22050, random);
+      expect(r.samples.every(isFinite)).toBe(true);
+      expect(r.seconds).toBeGreaterThan(0.8);
+    }
+  });
+  it('keeps s and t apart for Spanish', () => {
+    expect(symbols('estaas')).toEqual(['e', 's', 't', 'a', 's']);
+  });
+  it('has nasal vowels that sound muffled and are not followed by an n', () => {
+    expect(symbols('bõ')).toEqual(['b', 'õ']);
+    for (const v of ['ã', 'õ', 'ẽ']) expect(voice.phones(v)[0].nasalized).toBe(true);
+    const { frames } = voice.render('bã', 'male', 1, 1, 22050, () => 0.5);
+    expect(Math.max(...frames.damping)).toBeGreaterThan(1.3);
+  });
+  it('has a pharyngeal h and a trilled r', () => {
+    expect(symbols('ħaa')).toEqual(['ħ', 'a']);
+    const { frames } = voice.render('arra', 'male', 1, 1, 22050, () => 0.5);
+    let dips = 0;
+    for (let j = 2; j < frames.count; j++) if (frames.av[j - 1] < frames.av[j - 2] && frames.av[j - 1] < frames.av[j] && frames.av[j - 1] > 0.05) dips++;
+    expect(dips).toBeGreaterThanOrEqual(2);
   });
 });
 
@@ -170,7 +325,7 @@ describe('reverbMix', () => {
 
 describe('say without audio', () => {
   it('returns false when no audio context exists', () => {
-    expect(voice.say('ouch!', 'male', 1, 1)).toBe(false);
+    expect(voice.say('autsch!', 'male', 1, 1)).toBe(false);
     expect(voice.impact(0.5, 'male', 1)).toBe(false);
   });
 });

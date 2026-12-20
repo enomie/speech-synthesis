@@ -1,16 +1,9 @@
-// Audio environment for the voice: context, master chain, voice bus, tiny voice reverb, noise buffer.
+// Audio environment for the voice: context, master chain, voice bus, tiny voice reverb.
 // The browser only allows audio after a user gesture: call host.init() from a click/touchend handler.
 import { reverbMix } from './voice.js';
 
 const MASTER_GAIN = 0.8;
 const TAIL_SECONDS = [0.25, 0.45, 0.7];
-
-function createNoiseBuffer(ctx, seconds) {
-  const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  return buffer;
-}
 
 function createImpulse(ctx, seconds, decay) {
   const length = Math.floor(ctx.sampleRate * seconds), buffer = ctx.createBuffer(2, length, ctx.sampleRate);
@@ -22,7 +15,7 @@ function createImpulse(ctx, seconds, decay) {
 }
 
 export function createAudioHost() {
-  const host = { ctx: null, muted: false, master: null, bus: null, vrev: null, noise: null, tails: [], reverbPitch: 0 };
+  const host = { ctx: null, muted: false, master: null, bus: null, vrev: null, tails: [], reverbPitch: 0 };
 
   host.init = function () {
     if (host.ctx) {
@@ -49,7 +42,6 @@ export function createAudioHost() {
       lp.connect(conv); conv.connect(gain); gain.connect(host.master);
       return gain;
     });
-    host.noise = createNoiseBuffer(ctx, 2);
     if (host.reverbPitch) host.voiceReverb(host.reverbPitch);
   };
 
