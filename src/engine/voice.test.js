@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createVoice, reverbMix, declination, pitchTrack } from './voice.js';
+import { createVoice, reverbMix, declination, pitchTrack, glottalAmplitudes, formantScale } from './voice.js';
 import * as D from './voice-data.js';
 
 const voice = createVoice({});
@@ -126,6 +126,23 @@ describe('r after a vowel', () => {
   });
   it('leaves an r before a vowel alone', () => {
     expect(r('ra').targetFormants).toBeNull();
+  });
+});
+
+describe('voice source and size', () => {
+  it('lets harmonics fall faster with a bigger tilt', () => {
+    const saw = glottalAmplitudes(10, 1), soft = glottalAmplitudes(10, 1.6);
+    expect(saw[0]).toBe(0);
+    expect(saw[1]).toBe(1);
+    expect(soft[5] / soft[1]).toBeLessThan(saw[5] / saw[1]);
+    expect(soft[10]).toBeLessThan(soft[5]);
+  });
+  it('scales formants with the tract and a deeper voice, and not at size 0', () => {
+    expect(formantScale(1.12, 1, 1)).toBeGreaterThan(formantScale(1, 1, 1));
+    expect(formantScale(1, 0.7, 1)).toBeLessThan(1);
+    expect(formantScale(1, 1.4, 1)).toBeGreaterThan(1);
+    expect(formantScale(1.12, 0.7, 0)).toBe(1);
+    expect(formantScale(1, 0.01, 1)).toBeGreaterThanOrEqual(0.7);
   });
 });
 

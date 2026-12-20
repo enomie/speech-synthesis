@@ -49,5 +49,12 @@
   "consonants.burst": "Knall von b, d, g",
   "features.consonants.title": "Klares g und r",
   "features.consonants.text": "Stimmhafte Verschlusslaute (b, d, g) öffnen mit einem kurzen Rauschknall, damit man sie als Konsonanten hört. Ein r nach einem Vokal gleitet aus diesem Vokal heraus mit tiefem dritten Formanten, und ein r am Ende wird etwas länger gehalten.",
-  "consonants.liquid": "R-Betonung"
+  "consonants.liquid": "R-Betonung",
+  "quality.title": "Stimmqualität",
+  "quality.hint": "Weiche Stimmquelle, Hauch und Größe des Vokaltrakts. Jeden Regler auf 0 drehen für den alten Klang. Probier auch Geschlecht und Tonhöhen-Faktor oben: bei eingeschalteter Größe bekommt eine tiefere Stimme auch tiefere Formanten.",
+  "quality.glottal": "Weiche Stimmquelle",
+  "quality.breath": "Hauchigkeit",
+  "quality.size": "Vokaltrakt-Größe",
+  "features.quality.title": "Stimmqualität",
+  "features.quality.text": "Die Stimmquelle ist ein weicher Puls wie bei echten Stimmlippen statt eines rohen Sägezahns, Hauchrauschen läuft durch die Formanten jedes stimmhaften Lauts, und der Vokaltrakt wird für eine tiefere und für eine männliche Stimme länger, so wandern die Formanten mit der Größe des Sprechers."
 }

@@ -28,14 +28,37 @@ export function pitchTrack(from, to, dur, step, jitter, random) {
   return pts;
 }
 
+/** Amplitudes of the harmonics of the voice source, index = harmonic number: they fall as n^-tilt (a raw saw wave has tilt 1, the soft pulse of real vocal folds falls steeper). */
+export function glottalAmplitudes(count, tilt) {
+  const out = new Float32Array(count + 1);
+  for (let n = 1; n <= count; n++) out[n] = Math.pow(n, -tilt);
+  return out;
+}
+
+/** Factor on all formants for a voice: a gender's vocal tract length, and with `size` (0..1) a deeper voice also has a longer tract (pitchScale < 1 lowers the formants). */
+export function formantScale(tract, pitchScale, size) {
+  const own = 1 + (tract - 1) * size, link = Math.pow(pitchScale > 0 ? pitchScale : 1, 0.5 * size);
+  return Math.max(0.7, Math.min(1.4, own * link));
+}
+
 export function createVoice(A) {
   const V = { bus: null, cur: null, busyUntil: 0, lastPhrase: '' };
   /** Live knobs of the playground: 1 = default, 0 = off. */
-  V.tuning = { melody: 1, vibrato: 1, jitter: 1, burst: 1, liquid: 1 };
+  V.tuning = { melody: 1, vibrato: 1, jitter: 1, burst: 1, liquid: 1, glottal: 1, breath: 1, size: 1 };
   const PITCH_STEP = 0.025; // seconds between the points of a pitch track
   const JITTER = 0.004; // random pitch wobble of a living voice (relative)
   const VIBRATO = { rate: 5.3, depth: 0.011, minDuration: 0.14 }; // slow pitch wave on held vowels
   const R_EMPHASIS = { loudness: 0.4, thirdFormant: 0.8 }; // extra loudness and extra third formant of an r, scaled by tuning.liquid
+  const GLOTTAL_TILT = 0.6; // extra steepness of the source spectrum at tuning.glottal = 1 (on top of the saw wave's 1)
+  const BREATH_LEVEL = 0.5; // breath noise in voiced sounds: this share of the voice's breath value, scaled by tuning.breath
+  const waves = new WeakMap(); // audio context -> cache of source waves by tilt
+  function glottalWave(ctx, tilt) {
+    const key = Math.round(tilt * 20);
+    if (!waves.has(ctx)) waves.set(ctx, new Map());
+    const cache = waves.get(ctx);
+    if (!cache.has(key)) cache.set(key, ctx.createPeriodicWave(new Float32Array(41), glottalAmplitudes(40, key / 20)));
+    return cache.get(key);
+  }
   const BURST_GAIN = 3; // a voiced stop (b d g) opens with a noise burst this many times its own noise
   const DROP_SHARE = 0.6; // share of a phone's own fall that is kept: the sentence melody carries the rest
   const MIN_SPACING = 0.4; // seconds between the starts of two grunts: faster hits are ignored (the splat always speaks)
@@ -45,14 +68,14 @@ export function createVoice(A) {
 
   // ----------------------------------------------------------------- voices + phrases
   const VOICES = {
-    male: { pitch: 118, breath: 0.14, brightness: 0.34, intensity: 0.82 },
-    female: { pitch: 208, breath: 0.12, brightness: 0.56, intensity: 0.72 },
+    male: { pitch: 118, breath: 0.14, brightness: 0.34, intensity: 0.82, tract: 1 },
+    female: { pitch: 208, breath: 0.12, brightness: 0.56, intensity: 0.72, tract: 1.12 }, // tract: relative vocal tract length (shorter = higher formants)
   };
   /** Pitch (Hz) and the three formants (Hz) a voice has on a vowel: the profile a host or a scream layer can tune to. */
   V.profile = function (gender, vowel) {
     const b = VOICES[gender === 'female' ? 'female' : 'male'], v = D.VOWEL_LIBRARY[vowel || 'a'];
     const k = 0.9 + b.brightness * 0.24 + v.brightness * 0.08;
-    return { pitch: b.pitch, formants: v.formants.map((f) => f * k) };
+    return { pitch: b.pitch, formants: v.formants.map((f) => f * k * b.tract) };
   };
   V.reverbMix = reverbMix;
   /** 20 things a jumper says (all written phonetically, see vocabulary) when something hits: text, and the impact strength (0..1) it fits. */
@@ -284,7 +307,9 @@ export function createVoice(A) {
     vg.gain.linearRampToValueAtTime(clamp(vs.intensity * level, 0.03, 1.35), peakT);
     vg.gain.linearRampToValueAtTime(clamp(vs.intensity * level * 0.78, 0.02, 1.1), tailT);
     vg.gain.linearRampToValueAtTime(0.0001, end);
-    const main = ctx.createOscillator(); main.type = p.kind === 'glide' ? 'triangle' : 'sawtooth';
+    const main = ctx.createOscillator();
+    if (V.tuning.glottal > 0) main.setPeriodicWave(glottalWave(ctx, 1 + GLOTTAL_TILT * V.tuning.glottal + (p.kind === 'glide' ? 0.6 : 0)));
+    else main.type = p.kind === 'glide' ? 'triangle' : 'sawtooth';
     const track = pitchTrack(base, endP, dur, PITCH_STEP, JITTER * V.tuning.jitter, Math.random);
     const sup = ctx.createOscillator(); sup.type = p.kind === 'nasal' || p.kind === 'glide' ? 'sine' : 'triangle';
     track.forEach(([dt, hz], k) => {
@@ -303,12 +328,17 @@ export function createVoice(A) {
     const sg = ctx.createGain(); sg.gain.value = p.kind === 'glide' ? 0.12 + vs.brightness * 0.05 + p.brightness * 0.03 : 0.2 + vs.brightness * 0.12 + p.brightness * 0.06;
     const mix = ctx.createGain();
     main.connect(mg); mg.connect(mix); sup.connect(sg); sg.connect(mix);
+    if (A.noise && V.tuning.breath > 0) { // breath noise goes through the same formants as the voice: a breathy voice
+      const bs = ctx.createBufferSource(), bg = ctx.createGain(); bs.buffer = A.noise;
+      bg.gain.value = vs.breath * BREATH_LEVEL * V.tuning.breath;
+      bs.connect(bg); bg.connect(mix); bs.start(t0, Math.random()); bs.stop(end + 0.03);
+    }
     const FG = [1.1, 0.66, 0.34], tb = p.targetBrightness !== null ? p.targetBrightness : p.brightness;
     p.formants.forEach((raw, i) => {
       const bw = D.FORMANT_BANDWIDTHS[i] || 160;
-      const fr = clamp(raw * (0.9 + vs.brightness * 0.24 + p.brightness * 0.08), 120, 4200);
+      const fr = clamp(raw * vs.formantScale * (0.9 + vs.brightness * 0.24 + p.brightness * 0.08), 120, 4200);
       const traw = (p.targetFormants || p.formants)[i] || raw;
-      const to = clamp(traw * (0.9 + vs.brightness * 0.24 + tb * 0.08), 120, 4200);
+      const to = clamp(traw * vs.formantScale * (0.9 + vs.brightness * 0.24 + tb * 0.08), 120, 4200);
       const f = ctx.createBiquadFilter(); f.type = 'bandpass';
       f.frequency.setValueAtTime(fr, t0); f.frequency.linearRampToValueAtTime(to, end); f.Q.value = Math.max(1.2, fr / bw);
       const fg = ctx.createGain(); fg.gain.value = (FG[i] || 0.5) * (0.9 + p.intensity * 0.1) * (i === 2 ? 1 + R_EMPHASIS.thirdFormant * rhotic : 1);
@@ -343,7 +373,7 @@ export function createVoice(A) {
     const phones = V.phones(text);
     if (!phones.length) return false;
     const base = VOICES[gender === 'female' ? 'female' : 'male'];
-    const vs = { pitch: base.pitch * (pitchScale || 1), breath: base.breath, brightness: base.brightness, intensity: base.intensity * (intensity || 1) };
+    const vs = { pitch: base.pitch * (pitchScale || 1), breath: base.breath, brightness: base.brightness, intensity: base.intensity * (intensity || 1), formantScale: formantScale(base.tract, pitchScale || 1, V.tuning.size) };
     if (V.cur) { // cut the running grunt: fast fade, then drop it
       const old = V.cur, t = ctx.currentTime;
       try { old.gain.cancelScheduledValues(t); old.gain.setValueAtTime(old.gain.value, t); old.gain.linearRampToValueAtTime(0.0001, t + 0.03); } catch (e) { /* ignore */ }

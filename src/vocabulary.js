@@ -17,6 +17,9 @@ export const TERMS = {
   melody: 'The pitch course over a clause (slow fall, declination), on top of each phone\'s own pitch. Not: intonation curve, contour.',
   umlaut: 'The vowel written ä, ö or ü: a vowel of its own with its own formants, not a glide of two letters. Not: diaeresis vowel, mutated vowel.',
   tuning: 'Live knobs (0 = off, 1 = default) for melody, vibrato and jitter, set from the playground. Not: settings, config.',
+  glottal: 'The shape of the voice source: a soft pulse like real vocal folds instead of a raw saw wave. Not: waveform, oscillator.',
+  breathiness: 'Breath noise mixed into voiced sounds. Not: hiss, air.',
+  tractSize: 'Length of the vocal tract: longer = lower formants; follows gender and a deeper pitchScale. Not: head size, formantShift.',
   liquid: 'The r and l sounds. Not: semivowel, approximant.',
   burst: 'The short noise puff when a stop sound (b d g, p t k) opens. Not: click, pop.',
   vibrato: 'Slow regular pitch wave on a held vowel. Not: tremolo, wobble.',
@@ -59,6 +62,9 @@ export const TEST_SPELLING = ['ai ei oi', 'au ou eu', 'ja je jo ju', 'taksi', 'h
 /** Test words for the consonant section: the g of a growl, the r after a vowel. */
 export const TEST_CONSONANTS = ['aarg!', 'aaarg!', 'ag ig ug', 'mor.', 'pliiz noo mor.', 'rai rau rei', 'bad dag gab'];
 
+/** Test texts for the voice quality section: held vowels, nasals, breathy sounds, a sentence. Also try the gender and pitch scale above. */
+export const TEST_QUALITY = ['aa ee ii oo uu', 'mama mimi mumu', 'hoo hoo hoo!', 'haa, sshh, hooo', 'oo noo, hau ar ju?'];
+
 export const TEST_UMLAUTS = ['ii üü uu', 'ee ää aa', 'oo öö uu', 'müde', 'shöön', 'bääre', 'hüüte', 'häuzer'];
 
 /** Allowed values of gender. */
@@ -79,6 +85,9 @@ export const TERMS_DE = {
   melody: 'Satzmelodie',
   umlaut: 'Umlaut',
   tuning: 'Regler',
+  glottal: 'Stimmlippen-Quelle',
+  breathiness: 'Hauchigkeit',
+  tractSize: 'Vokaltrakt-Größe',
   liquid: 'Fließlaut',
   burst: 'Knall',
   vibrato: 'Vibrato',
