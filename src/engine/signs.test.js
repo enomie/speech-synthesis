@@ -52,6 +52,18 @@ describe('noises', () => {
   });
 });
 
+describe('loudness of noises and whisper', () => {
+  const peak = (s) => s.reduce((max, x) => Math.max(max, Math.abs(x)), 0);
+  it('is clearly audible next to a vowel, without drowning it', () => {
+    const vowel = render('aa').samples;
+    for (const sign of ['*', '%', '&']) {
+      expect(peak(render(sign).samples)).toBeGreaterThan(peak(vowel) * 0.35);
+      expect(peak(render(sign).samples)).toBeLessThan(peak(vowel));
+    }
+    expect(loudness(render('(aa)').samples)).toBeGreaterThan(loudness(vowel) * 0.3);
+  });
+});
+
 describe('render cache', () => {
   it('creates once, replays, and drops the oldest', () => {
     const cache = createRenderCache(2);

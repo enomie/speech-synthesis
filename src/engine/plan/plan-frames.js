@@ -10,7 +10,7 @@ import { planNoise } from './plan-noises.js';
 import { BREATH_LEVEL, DROP_SHARE, R_EMPHASIS, VIBRATO, STOP_CLOSURE, FRICATIVE_VOICE, FRICATIVE_FIRST_FORMANT, NASAL, NASAL_BRANCH, CLEAR_CONSONANT, SHOUT, NASAL_RELEASE, R_OPENING, TRILL_PERIOD, QUICK_ONSET, FINAL_STOP, STOP_PLACE, stopPlace, VOICE_BAR, BURST_LEVEL, VOICED_BURST, ASPIRATION } from './constants.js';
 
 const WOBBLE_DEPTH = 0.07; // pitch wave of the "$" mark, per mark
-const WHISPER_BREATH = 0.7; // breath that replaces the voice in a whisper
+const WHISPER_BREATH = 1.6; // breath that replaces the voice in a whisper
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => (isFinite(v) ? v : f);
 
