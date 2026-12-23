@@ -59,8 +59,9 @@ function advance(p, next) {
   return Math.max(0.02, p.duration - ov);
 }
 
-/** Start time of every phone, the melody pitch factors ([from, to] per phone) and the length of the utterance. strength: tuning.melody. */
-export function scheduleSpeech(phones, strength) {
+/** Start time of every phone, the melody pitch factors ([from, to] per phone) and the length of the utterance. strength: tuning.melody.
+ * tempo (> 1 = faster) scales all times after the melody is set; the returned phones carry the scaled durations. */
+export function scheduleSpeech(phones, strength, tempo = 1) {
   const starts = [], melody = [];
   let cur = 0;
   for (let i = 0; i < phones.length; i++) { starts.push(cur); cur += advance(phones[i], phones[i + 1] || null); }
@@ -70,5 +71,6 @@ export function scheduleSpeech(phones, strength) {
     for (let j = from; j < to; j++) melody[j] = [declination((starts[j] - t1) / len, mark, len, strength), declination((starts[j] + phones[j].duration - t1) / len, mark, len, strength)];
     from = i + 1;
   }
-  return { starts, melody, seconds: cur };
+  const rate = tempo > 0 ? tempo : 1;
+  return { phones: phones.map((p) => ({ ...p, duration: p.duration / rate })), starts: starts.map((s) => s / rate), melody, seconds: cur / rate };
 }

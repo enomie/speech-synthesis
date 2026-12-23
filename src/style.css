@@ -23,6 +23,13 @@ button { cursor: pointer; }
 code { word-break: break-all; }
 .knobs { display: grid; gap: .3rem; }
 .knobs label { display: grid; grid-template-columns: 1fr 2fr 2.5rem; }
+.knobs h3 { margin-top: .6rem; padding-top: .4rem; border-top: 1px solid #2a2d35; }
+.knobs label:has(input:disabled) { opacity: .4; }
+.knobs input[role="switch"] { appearance: none; justify-self: start; width: 2.4rem; height: 1.3rem; margin: 0; padding: 0; border-radius: 1rem; background: #4a4f5c; position: relative; cursor: pointer; }
+.knobs input[role="switch"]::after { content: ''; position: absolute; top: .15rem; left: .15rem; width: 1rem; height: 1rem; border-radius: 50%; background: #e6e8ee; transition: translate .12s; }
+.knobs input[role="switch"]:checked { background: #3b82f6; }
+.knobs input[role="switch"]:checked::after { translate: 1.1rem 0; }
+.knobs input[role="switch"]:disabled { cursor: default; }
 .knobs output { text-align: right; color: #b4b9c6; }
 .buttons { display: flex; gap: .5rem; }
 .languages { display: grid; gap: .6rem; }

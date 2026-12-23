@@ -29,7 +29,7 @@ export function formantScale(tract, pitchScale, size) {
 export function createVoice(A) {
   const V = { bus: null, cur: null, busyUntil: 0, lastPhrase: '' };
   /** Live knobs of the playground: 1 = default, 0 = off. */
-  V.tuning = { melody: 1, vibrato: 1, jitter: 1, burst: 1, liquid: 1, nasal: 1, band: 1, glottal: 1, breath: 1, size: 1, hiss: 1, presence: 1, shout: 1, clear: 1, saw: 0, grain: 1, lean: 1 };
+  V.tuning = { melody: 1, vibrato: 1, jitter: 1, burst: 1, liquid: 1, nasal: 1, band: 1, glottal: 1, breath: 1, size: 1, hiss: 1, presence: 1, shout: 1, clear: 1, saw: 0, grain: 1, lean: 1, tempo: 1, roughness: 0, bodySize: 1, whisper: 0, wobble: 0 };
   const BAND_LIMIT = 7000; // Hz: speech carries nothing above this (16 kHz telephone-wideband speech is enough); tuning.band = 0 switches the lowpass off
   const HIGH_BANDS = [[2800, 4, 1.35], [3600, 4, 1.35], [4800, 3, 1.1], [6200, 3, 0.7]]; // [Hz, Q, gain] parallel bands for the highs, scaled with the vocal tract; tuning.presence sets their level
   const JITTER = 0.004; // random pitch wobble of a living voice (relative)
@@ -84,23 +84,25 @@ export function createVoice(A) {
     const phones = V.phones(text);
     if (!phones.length) return null;
     const base = VOICES[gender === 'female' ? 'female' : 'male'];
+    const body = V.tuning.bodySize > 0 ? V.tuning.bodySize : 1; // a longer tract lowers all formants
     const vs = {
       pitch: base.pitch * (pitchScale || 1), breath: base.breath, brightness: base.brightness, intensity: base.intensity * (intensity || 1),
-      formantScale: formantScale(base.tract, pitchScale || 1, V.tuning.size),
-      throat: base.throat, spread: base.spread, throatScale: formantScale(1, pitchScale || 1, V.tuning.size), // the singing tables already have the size of their singer
+      formantScale: formantScale(base.tract, pitchScale || 1, V.tuning.size) / body,
+      throat: base.throat, spread: base.spread, throatScale: formantScale(1, pitchScale || 1, V.tuning.size) / body, // the singing tables already have the size of their singer
     };
-    const { starts, melody, seconds } = scheduleSpeech(phones, V.tuning.melody);
-    const frames = planFrames({ phones, starts, melody, vs, tuning: V.tuning, seconds: seconds + 0.12 });
+    const { phones: timed, starts, melody, seconds } = scheduleSpeech(phones, V.tuning.melody, V.tuning.tempo);
+    const frames = planFrames({ phones: timed, starts, melody, vs, tuning: V.tuning, seconds: seconds + 0.12 });
     const samples = renderFrames(frames, sampleRate, {
       softness: V.tuning.glottal, limit: V.tuning.band > 0 ? BAND_LIMIT : 0, jitter: JITTER * V.tuning.jitter, random: random || Math.random,
       bandwidths: D.FORMANT_BANDWIDTHS, upper: [3600 * vs.formantScale, 300],
       clear: V.tuning.clear, saw: V.tuning.saw, lean: V.tuning.lean * base.lean,
+      roughness: V.tuning.roughness,
       presence: V.tuning.presence, higher: HIGH_BANDS.map(([freq, q, gain]) => [freq * vs.formantScale, q, gain]),
     });
     let peak = 0;
     for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
     if (peak > MAX_PEAK) for (let i = 0; i < samples.length; i++) samples[i] *= MAX_PEAK / peak; // never clip: a loud utterance is scaled down as a whole
-    return { samples, seconds, pitch: vs.pitch, frames, phones, starts };
+    return { samples, seconds, pitch: vs.pitch, frames, phones: timed, starts };
   };
 
   /** Like render, but each combination of text, voice, sample rate and knobs is rendered only once. */

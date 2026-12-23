@@ -20,6 +20,7 @@ const SOURCE_ROLL_OFF = 0.8; // the source gets quieter towards the top: each fo
 const ROLL_OFF_FROM = 600; // Hz
 const BODY_GAIN = 0.05; // the fundamental next to the formants: without it a high voice sounds thin
 const SAW_GAIN = 0.35, SAW_LOWPASS = 1800; // the saw source is much brighter than vocal folds: a gentle lowpass takes the buzz off
+const GROWL = { subharmonic: 0.5, jitter: 0.04, noise: 0.6, depth: 0.45, rate: 34 }; // options.roughness 1: every other period weaker, pitch wobble, noise in the open pulse, and a fast flutter (Hz) of the loudness
 const EFFORT_LIFT = 1.5; // a shouting clear voice: how much louder the formants above the second get
 const GRAIN_NOISE = 0.6; // texture of real vowels (frames.grain 1): breath noise in the open part of the pulse
 const LEAN_BODY = 0.45; // options.lean 1: the share of BODY_GAIN that is left, as in recordings where the fundamental does not dominate
@@ -29,11 +30,12 @@ const ROUGH = { jitter: 0.03, shimmer: 0.3, noise: 0.5 }; // a strained voice (f
  * Renders frames to samples.
  * options: clear (> 0: the formants run side by side with the levels in the frames, without pre-emphasis or noise on the voice, instead of the cascade), saw (> 0: a saw instead of the glottal pulse as the clear voice's source),
  * bandwidths [Hz x3], upper [freq, bandwidth] (a fixed fourth formant), higher [[freq, Q, gain]] (parallel bands for the highs the cascade loses) and presence (their level, 0 = off), softness (0 = bright pulse, higher = softer),
+ * roughness (0 = off: a growl on the voice, in both voice models),
  * lean (0..1: how far the extra fundamental of the clear voice is taken back),
  * limit (Hz, 0 = off: a steep lowpass on the whole output, speech needs nothing above it), jitter (relative pitch wobble per period), vibratoRate (Hz), emphasis (high-frequency lift 0..1), turbulence (how much the frication loudness wanders, relative), random (() => 0..1, inject a seeded one for repeatable output).
  */
 export function renderFrames(frames, sampleRate, options = {}) {
-  const { bandwidths = [90, 120, 180], upper = [3600, 300], softness = 1, clear = 0, saw = 0, presence = 0, higher = [], jitter = 0, lean = 0, vibratoRate = 5.3, emphasis = PRE_EMPHASIS, turbulence = 0.2, limit = 0, random = Math.random } = options;
+  const { bandwidths = [90, 120, 180], upper = [3600, 300], softness = 1, clear = 0, saw = 0, presence = 0, higher = [], jitter = 0, lean = 0, roughness = 0, vibratoRate = 5.3, emphasis = PRE_EMPHASIS, turbulence = 0.2, limit = 0, random = Math.random } = options;
   const bodyGain = BODY_GAIN * (1 - lean * (1 - LEAN_BODY));
   const T = 1 / sampleRate, hop = FRAME_SECONDS * sampleRate, total = Math.max(1, Math.floor((frames.count - 1) * hop));
   const out = new Float32Array(total);
@@ -54,7 +56,7 @@ export function renderFrames(frames, sampleRate, options = {}) {
   const turbulenceCoefficient = 1 - Math.exp(-2 * Math.PI * TURBULENCE_RATE * T), turbulenceScale = 1 / (0.58 * Math.sqrt(turbulenceCoefficient / (2 - turbulenceCoefficient)));
   let wander = 0, filterKind2 = 0;
   const tiltAt = (effort) => 1 - Math.exp(-2 * Math.PI * (9000 / (1 + 1.2 * softness * (1 - effort))) * T); // effort sharpens the pulse
-  let tiltCoefficient = tiltAt(0), shimmer = 1;
+  let tiltCoefficient = tiltAt(0), shimmer = 1, isWeakPeriod = false, growlPhase = 0;
   const waiting = frames.events.map((e) => ({ ...e, state: newFilter() })).sort((a, b) => a.time - b.time);
   for (const e of waiting) setFilter(e.state, e.type, e.freq, e.q, sampleRate);
   let active = [], nextEvent = 0;
@@ -96,14 +98,21 @@ export function renderFrames(frames, sampleRate, options = {}) {
       phase += f0 * T;
       const rough = Math.max(at(frames.croak, k, fr), clear > 0 ? 0 : at(frames.rough, k, fr)), grain = at(frames.grain, k, fr);
       if (phase >= 1) {
-        phase -= 1; wobble = 1 + (jitter + rough * ROUGH.jitter) * (random() * 2 - 1);
+        phase -= 1; wobble = 1 + (jitter + rough * ROUGH.jitter + roughness * GROWL.jitter) * (random() * 2 - 1);
         shimmer = rough > 0 ? 1 + rough * ROUGH.shimmer * (random() * 2 - 1) : 1;
+        isWeakPeriod = !isWeakPeriod;
+        if (isWeakPeriod) shimmer *= Math.max(0, 1 - roughness * GROWL.subharmonic);
       }
       tilt += tiltCoefficient * (glottalPulse(phase) - tilt);
       const source = clear > 0 && saw > 0 ? SAW_GAIN * runFilter(sawFilter, 2 * phase - 1 - sawStep(phase, f0 * T)) : tilt;
       excitation = av * shimmer * source * 14 + ah * ASPIRATION_GAIN * (random() * 2 - 1);
       if (grain > 0 && phase < PULSE.open + PULSE.close) excitation += av * grain * GRAIN_NOISE * (random() * 2 - 1);
       if (!clear && rough > 0 && phase < PULSE.open + PULSE.close) excitation += av * rough * ROUGH.noise * (random() * 2 - 1);
+      if (roughness > 0) {
+        if (phase < PULSE.open + PULSE.close) excitation += av * roughness * GROWL.noise * (random() * 2 - 1);
+        growlPhase += 2 * Math.PI * GROWL.rate * T;
+        excitation *= Math.max(0, 1 - roughness * GROWL.depth * (0.5 + 0.5 * Math.sin(growlPhase)));
+      }
     }
     let voice = excitation;
     const nasal = at(frames.nasalMix, k, fr);

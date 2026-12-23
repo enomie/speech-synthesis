@@ -34,6 +34,13 @@ export const TERMS = {
   vowelSpan: 'A stretch of a recording where one vowel is held steadily. Not: segment, slice.',
   grain: 'A little breath noise on vowels, as real voices have it. Not: roughness, dirt.',
   lean: 'How far the extra fundamental of the clear male voice is taken back, so it sounds less soft. Not: body, thinness.',
+  tempo: 'How fast an utterance is spoken (factor on all times, 1 = normal). Not: speed, rate.',
+  roughness: 'A growl on the voice: uneven periods, noise and flutter. Not: croak (the # mark), rough (strain of a shout).',
+  knobSwitch: 'A playground control that is only on or off, not a slider. Not: toggle, checkbox.',
+  bodySize: 'How big the speaker sounds (factor on the vocal tract, 1 = normal), independent of gender and pitch. Not: tractSize (follows gender and pitchScale).',
+  whisper: 'Breath in place of the voice.',
+  wobble: 'A wide, quick pitch wave on every voiced sound (the $ mark or the knob). Not: vibrato (slight, on held vowels).',
+  knobGroup: 'Sliders of the playground that act on the same part of the sound, shown under one heading. Not: category, section (that is a sound section).',
   clearVoice: 'The voice with its formants side by side and no frication noise on the vowels, instead of the cascade. Not: opera voice, singer.',
   throat: 'The formant table of a singing voice type (tenor, alto) used by the clear voice. Not: timbre, preset.',
   saw: 'A saw wave as the source of the clear voice instead of the glottal pulse, to compare. Not: oscillator.',
@@ -85,28 +92,53 @@ export const LANGUAGES = [
   { key: 'ar', name: 'العربية', text: 'مرحبا، كيف حالك؟', phonetic: 'marrqaba, kiif qaalak?', direction: 'rtl' },
 ];
 
-/** The sliders of the playground, in one panel. `tuning` knobs set voice.tuning[key] (0 = effect off, default 1); the others are arguments of say. label = i18n key. */
-export const KNOBS = [
-  { key: 'clear', label: 'knobs.clear', min: 0, max: 1, step: 1, value: 1, tuning: true },
-  { key: 'saw', label: 'knobs.saw', min: 0, max: 1, step: 1, value: 0, tuning: true },
-  { key: 'grain', label: 'knobs.grain', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
-  { key: 'lean', label: 'knobs.lean', min: 0, max: 1.5, step: 0.1, value: 1, tuning: true },
-  { key: 'intensity', label: 'voice.intensity', min: 0.5, max: 1.3, step: 0.05, value: 1, tuning: false },
-  { key: 'pitchScale', label: 'voice.pitchScale', min: 0.7, max: 1.4, step: 0.01, value: 1, tuning: false },
-  { key: 'melody', label: 'knobs.melody', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
-  { key: 'vibrato', label: 'knobs.vibrato', min: 0, max: 3, step: 0.1, value: 1, tuning: true },
-  { key: 'jitter', label: 'knobs.jitter', min: 0, max: 4, step: 0.1, value: 1, tuning: true },
-  { key: 'glottal', label: 'knobs.glottal', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
-  { key: 'breath', label: 'knobs.breath', min: 0, max: 4, step: 0.1, value: 1, tuning: true },
-  { key: 'size', label: 'knobs.size', min: 0, max: 1.5, step: 0.1, value: 1, tuning: true },
-  { key: 'burst', label: 'knobs.burst', min: 0, max: 3, step: 0.1, value: 1, tuning: true },
-  { key: 'liquid', label: 'knobs.liquid', min: 0, max: 3, step: 0.1, value: 1, tuning: true },
-  { key: 'nasal', label: 'knobs.nasal', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
-  { key: 'band', label: 'knobs.band', min: 0, max: 1, step: 1, value: 1, tuning: true },
-  { key: 'hiss', label: 'knobs.hiss', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
-  { key: 'presence', label: 'knobs.presence', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
-  { key: 'shout', label: 'knobs.shout', min: 0, max: 1.5, step: 0.1, value: 1, tuning: true },
+/**
+ * The sliders of the playground, in knob groups that follow the sound from the voice model to the output.
+ * `tuning` knobs set voice.tuning[key] (off value: `off`, else 0; start value: `value`); the others are arguments of say. label = i18n key.
+ * `isSwitch`: on/off only (value 1 or 0), shown as a switch instead of a slider.
+ * `model`: the knob only has an effect in that voice model ('clear' = clear voice on, 'cascade' = off).
+ */
+export const KNOB_GROUPS = [
+  { key: 'model', label: 'knobGroups.model', knobs: [
+    { key: 'clear', label: 'knobs.clear', isSwitch: true, value: 1, tuning: true },
+    { key: 'saw', label: 'knobs.saw', isSwitch: true, value: 0, tuning: true, model: 'clear' },
+  ] },
+  { key: 'speaker', label: 'knobGroups.speaker', knobs: [
+    { key: 'pitchScale', label: 'voice.pitchScale', min: 0.7, max: 1.4, step: 0.01, value: 1, tuning: false },
+    { key: 'size', label: 'knobs.size', min: 0, max: 1.5, step: 0.1, value: 1, tuning: true },
+    { key: 'bodySize', label: 'knobs.bodySize', min: 0.6, max: 1.6, step: 0.05, value: 1, off: 1, tuning: true },
+    { key: 'intensity', label: 'voice.intensity', min: 0.5, max: 1.3, step: 0.05, value: 1, tuning: false },
+  ] },
+  { key: 'expression', label: 'knobGroups.expression', knobs: [
+    { key: 'tempo', label: 'knobs.tempo', min: 0.5, max: 2, step: 0.05, value: 1, off: 1, tuning: true },
+    { key: 'melody', label: 'knobs.melody', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
+    { key: 'shout', label: 'knobs.shout', min: 0, max: 1.5, step: 0.1, value: 1, tuning: true },
+    { key: 'wobble', label: 'knobs.wobble', min: 0, max: 2, step: 0.1, value: 0, tuning: true },
+    { key: 'vibrato', label: 'knobs.vibrato', min: 0, max: 3, step: 0.1, value: 1, tuning: true },
+  ] },
+  { key: 'source', label: 'knobGroups.source', knobs: [
+    { key: 'roughness', label: 'knobs.roughness', min: 0, max: 2, step: 0.1, value: 0, tuning: true },
+    { key: 'glottal', label: 'knobs.glottal', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
+    { key: 'breath', label: 'knobs.breath', min: 0, max: 4, step: 0.1, value: 1, tuning: true, model: 'cascade' },
+    { key: 'grain', label: 'knobs.grain', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
+    { key: 'whisper', label: 'knobs.whisper', min: 0, max: 1, step: 0.05, value: 0, tuning: true },
+    { key: 'jitter', label: 'knobs.jitter', min: 0, max: 4, step: 0.1, value: 1, tuning: true },
+  ] },
+  { key: 'consonants', label: 'knobGroups.consonants', knobs: [
+    { key: 'burst', label: 'knobs.burst', min: 0, max: 3, step: 0.1, value: 1, tuning: true },
+    { key: 'hiss', label: 'knobs.hiss', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
+    { key: 'liquid', label: 'knobs.liquid', min: 0, max: 3, step: 0.1, value: 1, tuning: true },
+    { key: 'nasal', label: 'knobs.nasal', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
+  ] },
+  { key: 'color', label: 'knobGroups.color', knobs: [
+    { key: 'presence', label: 'knobs.presence', min: 0, max: 2, step: 0.1, value: 1, tuning: true, model: 'cascade' },
+    { key: 'lean', label: 'knobs.lean', min: 0, max: 1.5, step: 0.1, value: 1, tuning: true, model: 'clear' },
+    { key: 'band', label: 'knobs.band', isSwitch: true, value: 1, tuning: true },
+  ] },
 ];
+
+/** All sliders in page order. */
+export const KNOBS = KNOB_GROUPS.flatMap((group) => group.knobs);
 
 /** The 12 ready-made grunts shown as buttons in the playground. */
 export const GRUNT_BUTTONS = ['autsh!', 'uuf', 'hei!', 'ukh', 'aarg!', 'help!', 'wii!', 'hap!', 'nooo!', 'bleg', 'mama!', 'aaarg!'];
@@ -134,6 +166,17 @@ export const TEST_SPECTROGRAM = ['aasaa', 'aashaa', 'aaraa', 'aamaa', 'aanaa', '
 export const TEST_BAND = ['aasaa', 'aashaa', 'aafaa', 'aatsaa', 'sss shh ff', 'hap! hap? hap.'];
 
 export const TEST_UMLAUTS = ['ii üü uu', 'ee ää aa', 'oo öö uu', 'müde', 'shöön', 'bääre', 'hüüte', 'häuzer'];
+
+/** Texts for the tempo section: short grunts and a longer sentence. */
+export const TEST_TEMPO = ['autsh!', 'oo noo!', 'hap! hap? hap.', 'helo mai frend, hau ar ju tudei?'];
+
+/** Texts for the roughness section: held vowels and growly grunts. */
+export const TEST_ROUGHNESS = ['aaaa!', 'oooo', 'aarg!', 'ghaaa', 'nooo!', 'mm'];
+
+/** Texts for the body size, whisper and wobble sections. */
+export const TEST_BODY_SIZE = ['hoo hoo!', 'helo mai frend', 'aarg!', 'wii!'];
+export const TEST_WHISPER = ['helo, hau ar ju?', 'pst! kom hiir', 'oo noo', 'haha'];
+export const TEST_WOBBLE = ['aaaa', 'oooo', 'uuuu!', 'mama!', 'nooo!'];
 
 /** Texts for the shout section: held vowels as a shout, next to the same as a statement; game words. */
 export const TEST_SHOUT = ['aaaa!', 'aaaa.', 'jaaaa!', 'nooooo!', 'huraaa!', 'wiiiii!', 'maama!', 'goo!'];
@@ -186,6 +229,13 @@ export const TERMS_DE = {
   voiceSource: 'What the vocal folds deliver before the vowel shapes it, as measured: harmonicTilt (H1 - H2), harmonicsToNoise, jitter, shimmer. Not: excitation, timbre.',
   timbre: 'The colour of a sound independent of its loudness; timbreDistance says how far two are apart. Not: tone, color.',
   vowelSpan: 'A stretch of a recording where one vowel is held steadily. Not: segment, slice.',
+  tempo: 'Tempo',
+  roughness: 'Rauheit',
+  knobSwitch: 'Schalter',
+  bodySize: 'Körpergröße',
+  whisper: 'Flüstern',
+  wobble: 'Wackeln',
+  knobGroup: 'Reglergruppe',
   clearVoice: 'Klare Stimme',
   throat: 'Kehle',
   saw: 'Sägezahn',

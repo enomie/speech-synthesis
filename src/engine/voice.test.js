@@ -558,3 +558,55 @@ describe('k between vowels', () => {
     }
   });
 });
+
+const seeded = (seed = 7) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+const renderWith = (tuning, text = 'aaaa') => {
+  const v = createVoice({});
+  Object.assign(v.tuning, tuning);
+  return v.render(text, 'male', 1, 1, 16000, seeded());
+};
+
+describe('tempo', () => {
+  it('shortens or lengthens the whole utterance', () => {
+    const normal = renderWith({}, 'oo noo!'), fast = renderWith({ tempo: 2 }, 'oo noo!'), slow = renderWith({ tempo: 0.5 }, 'oo noo!');
+    expect(fast.seconds).toBeCloseTo(normal.seconds / 2, 5);
+    expect(slow.seconds).toBeCloseTo(normal.seconds * 2, 5);
+    expect(fast.samples.length).toBeLessThan(normal.samples.length);
+  });
+});
+
+describe('roughness', () => {
+  it('changes the voice in both voice models', () => {
+    for (const clear of [1, 0]) {
+      const smooth = renderWith({ clear }), rough = renderWith({ clear, roughness: 1 });
+      expect(rough.samples.some((s, i) => Math.abs(s - smooth.samples[i]) > 0.01), 'clear ' + clear).toBe(true);
+    }
+  });
+});
+
+describe('bodySize', () => {
+  it('lowers the formants of a big body and raises those of a small one, in both voice models, without touching the pitch', () => {
+    const normal = renderWith({}), big = renderWith({ bodySize: 1.4 }), small = renderWith({ bodySize: 0.7 });
+    for (const name of ['f1', 'f2']) {
+      expect(big.frames[name][20]).toBeLessThan(normal.frames[name][20]);
+      expect(small.frames[name][20]).toBeGreaterThan(normal.frames[name][20]);
+    }
+    expect(big.frames.clearFreq[1][20]).toBeLessThan(normal.frames.clearFreq[1][20]);
+    expect(big.pitch).toBe(normal.pitch);
+  });
+});
+
+describe('whisper knob', () => {
+  it('replaces the voice with breath', () => {
+    const { frames } = renderWith({ whisper: 1 });
+    expect(Math.max(...frames.av)).toBe(0);
+    expect(Math.max(...frames.ah)).toBeGreaterThan(0.3);
+  });
+});
+
+describe('wobble knob', () => {
+  it('makes the pitch of every voiced sound wave', () => {
+    expect(Math.max(...renderWith({ wobble: 1, vibrato: 0 }).frames.vibrato)).toBeGreaterThan(0.05);
+    expect(Math.max(...renderWith({ vibrato: 0 }).frames.vibrato)).toBe(0);
+  });
+});

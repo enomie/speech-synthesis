@@ -125,7 +125,8 @@ export function planFrames({ phones, starts, melody, vs, tuning, seconds }) {
       if (!isContinuant(prev)) track.ah.add(s, 0);
       track.ah.add(peak, breath); track.ah.add(Math.max(peak, tail), breath);
       if (!isContinuant(next)) track.ah.add(end, 0);
-      if (p.wobble) { track.vibrato.add(s, 0); track.vibrato.add(s + d * 0.15, WOBBLE_DEPTH * p.wobble); track.vibrato.add(end, WOBBLE_DEPTH * p.wobble); track.vibrato.add(end + 0.03, 0); }
+      const wobble = (p.wobble || 0) + tuning.wobble; // the "$" mark and the knob add up
+      if (wobble > 0) { track.vibrato.add(s, 0); track.vibrato.add(s + d * 0.15, WOBBLE_DEPTH * wobble); track.vibrato.add(end, WOBBLE_DEPTH * wobble); track.vibrato.add(end + 0.03, 0); }
       else if (p.kind === 'vowel' && d >= VIBRATO.minDuration && tuning.vibrato > 0) {
         track.vibrato.add(s, 0); track.vibrato.add(s + d * 0.6, VIBRATO.depth * tuning.vibrato); track.vibrato.add(end + 0.03, 0);
       }
@@ -160,6 +161,8 @@ export function planFrames({ phones, starts, melody, vs, tuning, seconds }) {
   for (const [from, to] of whispers) { // whisper: the folds stay open, breath takes the place of the voice
     for (let j = Math.max(0, Math.floor(from / FRAME_SECONDS)); j < Math.min(frames.count, Math.ceil(to / FRAME_SECONDS)); j++) { frames.ah[j] = Math.max(frames.ah[j], frames.av[j] * WHISPER_BREATH); frames.av[j] = 0; }
   }
+  const hushed = clamp(tuning.whisper, 0, 1); // the whisper knob acts on the whole utterance
+  if (hushed > 0) for (let j = 0; j < frames.count; j++) { frames.ah[j] = Math.max(frames.ah[j], frames.av[j] * WHISPER_BREATH * hushed); frames.av[j] *= 1 - hushed; }
   clearTracks.forEach((t, n) => { t.freq.fill(frames.clearFreq[n]); t.gain.fill(frames.clearGain[n]); t.width.fill(frames.clearWidth[n]); });
   return frames;
 }
