@@ -1,8 +1,10 @@
 import { computeSpectrogram, summarizeSpan, summarizePhones } from '../analysis/spectrogram.js';
 import { describe, it, expect } from 'vitest';
 import { createVoice, reverbMix, declination, formantScale } from './voice.js';
-import { renderFrames, createFrames, glottalPulse, FRAME_SECONDS } from './synth-core.js';
-import * as D from './voice-data.js';
+import { renderFrames } from './synth/render-frames.js';
+import { createFrames, FRAME_SECONDS } from './synth/frames.js';
+import { glottalPulse } from './synth/source.js';
+import * as D from './data/index.js';
 import { LANGUAGES } from '../vocabulary.js';
 
 const voice = createVoice({});

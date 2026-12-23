@@ -1,95 +1,19 @@
-// Voice plan: turns phones (with their start times) into parameter frames for the synth core.
+// Turns phones (with their start times) into parameter frames for the synth core.
 // Every parameter is a track of keys (time, value) that is read out at the frame times, so sounds glide into each other:
 // pitch, formants and voicing run on across phone boundaries instead of restarting with every phone.
-import * as D from './voice-data.js';
-import { FRAME_SECONDS, FILTER_TYPES, createFrames, createBurst, CLEAR_FORMANTS } from './synth-core.js';
+import * as D from '../data/index.js';
+import { FRAME_SECONDS, FILTER_TYPES, createFrames, createBurst, CLEAR_FORMANTS } from '../synth/frames.js';
+import { createTrack } from './track.js';
+import { throatRow } from './throat.js';
+import { noiseProfile, isRounded, AFFRICATES, AFFRICATE, SIBILANT_ATTACK, SIBILANT_TAIL } from './noise-profile.js';
+import { planNoise } from './plan-noises.js';
+import { BREATH_LEVEL, DROP_SHARE, R_EMPHASIS, VIBRATO, STOP_CLOSURE, FRICATIVE_VOICE, FRICATIVE_FIRST_FORMANT, NASAL, NASAL_BRANCH, CLEAR_CONSONANT, SHOUT, NASAL_RELEASE, R_OPENING, TRILL_PERIOD, QUICK_ONSET, FINAL_STOP, STOP_PLACE, stopPlace, VOICE_BAR, BURST_LEVEL, VOICED_BURST, ASPIRATION } from './constants.js';
 
-export const BREATH_LEVEL = 0.5; // breath noise in voiced sounds: this share of the voice's breath value, scaled by tuning.breath
-export const DROP_SHARE = 0.6; // share of a phone's own pitch fall that is kept: the sentence melody carries the rest
-export const R_EMPHASIS = { loudness: 0.15, thirdFormant: 0.35 }; // extra loudness and third formant of an r, scaled by tuning.liquid
-export const VIBRATO = { depth: 0.011, minDuration: 0.14 }; // slow pitch wave on held vowels
-const STOP_CLOSURE = 0.5; // share of a stop that is closure (voice bar or silence) before the burst
-const FRICATIVE_VOICE = 0.35; // level of the voice in a voiced fricative (v z zh): a weak buzz under the noise
-const FRICATIVE_FIRST_FORMANT = 300; // its first formant stays low like a voice bar; a high one would make the buzz sound like a vowel (a quack)
-const NASAL = { level: 0.55, damping: 1.6, vowelLevel: 0.85, vowelDamping: 1.5 }; // a nasal murmur is quieter than a vowel and its resonances are wide (muffled)
-const NASAL_BRANCH = { pole: 270, zero: { m: 1000, n: 1500, default: 1800 }, mix: 1, vowelMix: 0.45 }; // nasal side branch: pole Hz, zero Hz by place (lips, tongue tip, others), share of it in a nasal and in a nasal vowel; scaled by tuning.nasal
-const CLEAR_CONSONANT = { // voiced consonants in the clear voice: levels of their own three formants (the two above stay silent) and the widths
-  widths: [90, 110, 170, 250, 300],
-  nasal: [0.6, 0.04, 0.012, 0, 0], // a hum: nearly all of it low
-  stop: [1.5, 0.08, 0.02, 0, 0], // the voice bar behind closed lips or tongue
-  fricative: [1, 0.15, 0.05, 0, 0], // the buzz under the noise
-  other: [1.3, 0.4, 0.15, 0, 0], // l r w j
-};
-export const SHOUT = { pitch: 0.8, onset: 0.85, crest: 1.1, fall: 0.85, crestAt: 0.3, firstFormant: 0.08, rough: 0.7, loudness: 0.15 }; // a shouted vowel: how much higher, its pitch arch (start, top, end), wider mouth, strain; scaled by the phone's shout and tuning.shout
-const NASAL_RELEASE = 0.03; // seconds a vowel after a nasal takes to reach its formants: this glide is what tells m from n (the second formant starts at the place of the nasal)
-const R_OPENING = 0.5; // clear voice: how far the first formant of an r follows the vowel next to it; a closed r between open vowels sweeps like a quack
-const TRILL_PERIOD = 0.045; // seconds per tap of a trilled rr
-const QUICK_ONSET = 0.01; // seconds a sound after a consonant takes to reach its formants: slow glides would sound like a quack
-const FINAL_STOP = { burst: 1.2, puff: 1.5, length: 1.2 }; // a stop before a pause (hap!) is released audibly: stronger burst, bigger puff, longer
-// Where the burst of a stop sits (centre Hz, width as Q, how fast it dies away in s, how long the breath lasts in s): lips p b, back of the tongue k g, tongue tip t d.
-// Never a narrow high hiss: that sounds like a hi-hat.
-const STOP_PLACE = { lips: { freq: 800, q: 0.6, decay: 0.005, breath: 0.025 }, back: { freq: 1900, q: 0.7, decay: 0.006, breath: 0.04 }, tip: { freq: 2800, q: 0.5, decay: 0.004, breath: 0.03 } };
-const stopPlace = (symbol) => (['t', 'd'].indexOf(symbol) !== -1 ? STOP_PLACE.tip : ['k', 'g', 'q'].indexOf(symbol) !== -1 ? STOP_PLACE.back : STOP_PLACE.lips);
-const VOICE_BAR = 0.18; // voicing level during the closure of b d g
-const BURST_LEVEL = 0.11; // level of the burst of p t k; a voiced stop (b d g) opens with this share of it, scaled by tuning.burst
-const VOICED_BURST = 0.6;
-const ASPIRATION = 1; // breath after the burst of p t k, relative to the voice's intensity (it runs through the formants of the next vowel)
+const WOBBLE_DEPTH = 0.07; // pitch wave of the "$" mark, per mark
+const WHISPER_BREATH = 0.7; // breath that replaces the voice in a whisper
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => (isFinite(v) ? v : f);
-
-/** [Hz, level, width] x5 of a vowel letter in a throat of the singing tables. */
-export function throatRow(throat, letter, spread = 1) {
-  const table = D.THROATS[throat], [a, b] = D.THROAT_MIXES[letter] || [letter, letter];
-  return (table[a] || table.a).map(([hz, db, width], n) => {
-    const [otherHz, otherDb, otherWidth] = (table[b] || table.a)[n];
-    return [(hz + otherHz) / 2, (10 ** (db * spread / 20) + 10 ** (otherDb * spread / 20)) / 2, (width + otherWidth) / 2];
-  });
-}
-
-/** A parameter over time: keys are added in any order, `fill` reads them out linearly at the frame times. */
-function createTrack(before) {
-  const keys = [];
-  return {
-    add(time, value) { keys.push([time, value, keys.length]); },
-    fill(array) {
-      if (!keys.length) { array.fill(before === undefined ? 0 : before); return; }
-      keys.sort((a, b) => a[0] - b[0] || a[2] - b[2]);
-      let n = 0;
-      for (let j = 0; j < array.length; j++) {
-        const t = j * FRAME_SECONDS;
-        while (n + 1 < keys.length && keys[n + 1][0] <= t) n++;
-        const a = keys[n], b = keys[n + 1];
-        if (t <= a[0]) array[j] = n === 0 && before !== undefined ? before : a[1];
-        else if (!b) array[j] = a[1];
-        else array[j] = a[1] + (b[1] - a[1]) * Math.min(1, (t - a[0]) / Math.max(1e-6, b[0] - a[0]));
-      }
-    },
-  };
-}
-
-// Sibilant plateau: lower edge (highpass Hz, Q), upper edge (lowpass Hz, Q), level factor. The edge rises a little with a brighter voice.
-const SIBILANT = { s: { low: 3000, lowQ: 0.5, high: 6200, highQ: 0.55, level: 1.6 }, sh: { low: 1500, lowQ: 0.55, high: 4300, highQ: 0.6, level: 1.3 } }; // a spectral centre far above these edges (10 kHz and more) sounds like a hi-hat
-const SIBILANT_ATTACK = 0.03, SIBILANT_TAIL = 0.015; // seconds a sibilant takes to swell, and how long it fades on into the next sound
-const AFFRICATES = { ts: 'tip', tsh: 'tip', pf: 'lips' }; // a stop's closure and burst come first, then the hiss
-const AFFRICATE = { closure: 0.055, closureShare: 0.33, burst: 0.3, attack: 0.022 }; // silence before the release (s, at most this share), burst level next to a p t k, seconds the hiss takes to swell: a click with a short hiss sounds like a hi-hat
-const ROUNDED = ['o', 'u', 'ü', 'ö', 'õ']; // vowels with rounded lips: a sibilant next to them sounds lower
-const isRounded = (p) => !!p && p.kind === 'vowel' && ROUNDED.indexOf(p.symbol[0]) !== -1;
-function sibilant(profile, shape, vs) {
-  return { ...profile, type: 'highpass', frequency: shape.low + vs.brightness * 500, q: shape.lowQ, type2: 'lowpass', frequency2: shape.high + vs.brightness * 700, q2: shape.highQ, peakScale: profile.peakScale * shape.level, holdLevel: 0.9, sibilant: true };
-}
-
-/** Shape of the noise of a sound (what filter, how loud, how it swells): by kind and symbol. */
-export function noiseProfile(p, vs, blend) {
-  const sym = p.symbol, br = vs.breath;
-  const mk = (type, frequency, q, peak, blendPeak, breath, a, h, t, dur) => ({ type, frequency, q, durationScale: dur || 1, peakScale: blend ? blendPeak : peak, breathWeight: breath, attackRatio: a, holdRatio: h, tailRatio: t });
-  if (p.kind === 'aspirate' || sym === 'h') return mk('lowpass', 420 + p.brightness * 420 + vs.brightness * 120, 0.22, 0.34, 0.18, 0.42, 0.24, 0.62, 0.9);
-  if (['kh', 'gh', 'ch'].indexOf(sym) !== -1) return mk('bandpass', 520 + p.brightness * 820 + vs.brightness * 160, 0.48, 0.62, 0.2, 0.56, 0.2, 0.68, 0.92);
-  // Sibilants are a broad plateau, not a band: a steep highpass at the lower edge and a lowpass far above. A narrow band sounds like a hi-hat.
-  if (['s', 'z', 'ts', 'ks'].indexOf(sym) !== -1) return sibilant(mk('highpass', 0, 0, 0.76, 0.32, 0.5, 0.18, 0.72, 0.94), SIBILANT.s, vs);
-  if (['sh', 'tsh'].indexOf(sym) !== -1) return sibilant(mk('highpass', 0, 0, 0.72, 0.3, 0.56, 0.2, 0.74, 0.95), SIBILANT.sh, vs);
-  if (['f', 'v', 'pf', 'th'].indexOf(sym) !== -1 || p.kind === 'fricative-soft') return mk('bandpass', 720 + p.brightness * 980 + vs.brightness * 180, 0.44, 0.52, 0.24, 0.46, 0.22, 0.68, 0.92);
-  return mk('bandpass', 900 + p.brightness * 1400 + vs.brightness * 280 + br * 120, 0.5, 0.58, 0.26, 0.46, 0.2, 0.7, 0.92);
-}
+const stopPlace = (symbol) => (['t', 'd'].indexOf(symbol) !== -1 ? STOP_PLACE.tip : ['k', 'g', 'q'].indexOf(symbol) !== -1 ? STOP_PLACE.back : STOP_PLACE.lips);
 
 const isContinuant = (p) => !!p && p.voiced && p.kind !== 'stop' && p.kind !== 'pause';
 
@@ -100,7 +24,7 @@ const isContinuant = (p) => !!p && p.voiced && p.kind !== 'stop' && p.kind !== '
  */
 export function planFrames({ phones, starts, melody, vs, tuning, seconds }) {
   const frames = createFrames(Math.ceil(seconds / FRAME_SECONDS) + 2);
-  const track = { f0: createTrack(), f1: createTrack(), f2: createTrack(), f3: createTrack(), gain3: createTrack(1), damping: createTrack(1), nasalMix: createTrack(0), nasalZero: createTrack(), nasalPole: createTrack(), av: createTrack(0), ah: createTrack(0), af: createTrack(0), vibrato: createTrack(0), effort: createTrack(0), rough: createTrack(0), grain: createTrack(0), filterFreq: createTrack(), filterQ: createTrack(), filter2Freq: createTrack(), filter2Q: createTrack() };
+  const track = { f0: createTrack(), f1: createTrack(), f2: createTrack(), f3: createTrack(), gain3: createTrack(1), damping: createTrack(1), nasalMix: createTrack(0), nasalZero: createTrack(), nasalPole: createTrack(), av: createTrack(0), ah: createTrack(0), af: createTrack(0), vibrato: createTrack(0), effort: createTrack(0), rough: createTrack(0), croak: createTrack(0), grain: createTrack(0), filterFreq: createTrack(), filterQ: createTrack(), filter2Freq: createTrack(), filter2Q: createTrack() };
   const clearTracks = Array.from({ length: CLEAR_FORMANTS }, () => ({ freq: createTrack(), gain: createTrack(), width: createTrack() }));
   /** Keys of the clear voice for one sound: a vowel from the singing table, anything else from its own formants. */
   function addClear(time, p, formants, brightness, isEnd, open, rhotic, vowel) {
@@ -140,6 +64,7 @@ export function planFrames({ phones, starts, melody, vs, tuning, seconds }) {
     for (let j = first; j <= last; j++) { frames.filterType[j] = FILTER_TYPES[prof.type]; frames.filter2Type[j] = prof.type2 ? FILTER_TYPES[prof.type2] : 0; }
   }
 
+  const whispers = [];
   phones.forEach((p, i) => {
     if (p.kind === 'pause') return;
     const prev = phones[i - 1], next = phones[i + 1];
@@ -148,6 +73,9 @@ export function planFrames({ phones, starts, melody, vs, tuning, seconds }) {
     const rhotic = p.symbol === 'r' || p.symbol === 'rr' ? tuning.liquid : 0;
     const shout = (p.shout || 0) * tuning.shout;
     const level = clamp(vs.intensity * p.intensity * (1 + R_EMPHASIS.loudness * rhotic) * (1 + SHOUT.loudness * shout), 0.03, 1.35);
+
+    if (p.whisper) whispers.push([s, end]);
+    if (p.croak) { track.croak.add(s - FRAME_SECONDS, 0); track.croak.add(s, p.croak); track.croak.add(end, p.croak); track.croak.add(end + FRAME_SECONDS, 0); }
 
     // formants: glide from the previous sound to this one's start value, then across the sound to its end value
     const aspirated = p.kind === 'stop' && !p.voiced && isContinuant(next); // p t k: the mouth is already shaped for the next vowel while closed, the breath after the burst runs through it
@@ -198,10 +126,13 @@ export function planFrames({ phones, starts, melody, vs, tuning, seconds }) {
       if (!isContinuant(prev)) track.ah.add(s, 0);
       track.ah.add(peak, breath); track.ah.add(Math.max(peak, tail), breath);
       if (!isContinuant(next)) track.ah.add(end, 0);
-      if (p.kind === 'vowel' && d >= VIBRATO.minDuration && tuning.vibrato > 0) {
+      if (p.wobble) { track.vibrato.add(s, 0); track.vibrato.add(s + d * 0.15, WOBBLE_DEPTH * p.wobble); track.vibrato.add(end, WOBBLE_DEPTH * p.wobble); track.vibrato.add(end + 0.03, 0); }
+      else if (p.kind === 'vowel' && d >= VIBRATO.minDuration && tuning.vibrato > 0) {
         track.vibrato.add(s, 0); track.vibrato.add(s + d * 0.6, VIBRATO.depth * tuning.vibrato); track.vibrato.add(end + 0.03, 0);
       }
       if (p.noise > 0.004) addNoise(p, s, d, true, p.noise, color);
+    } else if (p.kind === 'noise') {
+      planNoise(p, s, d, { frames, track, vs });
     } else if (p.kind === 'stop') {
       const burstAt = s + d * STOP_CLOSURE, place = stopPlace(p.symbol), final = !next || next.kind === 'pause';
       const addBurst = (level) => frames.events.push(createBurst(burstAt, place.decay, level, 'bandpass', place.freq + vs.brightness * 150, place.q));
@@ -227,6 +158,9 @@ export function planFrames({ phones, starts, melody, vs, tuning, seconds }) {
   });
 
   for (const name of Object.keys(track)) track[name].fill(frames[name]);
+  for (const [from, to] of whispers) { // whisper: the folds stay open, breath takes the place of the voice
+    for (let j = Math.max(0, Math.floor(from / FRAME_SECONDS)); j < Math.min(frames.count, Math.ceil(to / FRAME_SECONDS)); j++) { frames.ah[j] = Math.max(frames.ah[j], frames.av[j] * WHISPER_BREATH); frames.av[j] = 0; }
+  }
   clearTracks.forEach((t, n) => { t.freq.fill(frames.clearFreq[n]); t.gain.fill(frames.clearGain[n]); t.width.fill(frames.clearWidth[n]); });
   return frames;
 }

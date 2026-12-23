@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { analyzeVoice, median } from './features.js';
-import { createFrames, renderFrames } from '../engine/synth-core.js';
+import { createFrames } from '../engine/synth/frames.js';
+import { renderFrames } from '../engine/synth/render-frames.js';
 import { createVoice } from '../engine/voice.js';
 
 const RATE = 44100;

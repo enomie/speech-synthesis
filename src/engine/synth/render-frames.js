@@ -1,11 +1,9 @@
-// Synth core: renders a list of parameter frames to audio samples, one continuous voice from the first frame to the last.
-// Source: glottal pulse train (one phase for the whole phrase) + aspiration noise -> cascade of formant resonators.
+// Renders a list of parameter frames to audio samples, one continuous voice from the first frame to the last.
+// Source: glottal pulse train (one phase for the whole phrase) + aspiration noise -> formant resonators.
 // Frication: separate noise through one filter, added after the resonators. Pure code: no Web Audio, runs in the browser and in Node.
-export const FRAME_SECONDS = 0.005;
-/** Filter kinds of the frication noise (stored per frame). */
-export const FILTER_TYPES = { none: 0, highpass: 1, lowpass: 2, bandpass: 3 };
-/** Resonances of the clear voice. */
-export const CLEAR_FORMANTS = 5;
+import { FRAME_SECONDS, FILTER_TYPES, CLEAR_FORMANTS } from './frames.js';
+import { setNotch, resonator, setAntiResonator, runAntiResonator, setResonator, runResonator, newFilter, runFilter, setFilter } from './filters.js';
+import { PULSE, glottalPulse, sawStep } from './source.js';
 
 const VOICE_GAIN = 0.06; // calibrates the cascade output: a vowel of voicing 1 has a comfortable level
 const ASPIRATION_GAIN = 1.1; // breath noise relative to the voice excitation
@@ -23,90 +21,9 @@ const ROLL_OFF_FROM = 600; // Hz
 const BODY_GAIN = 0.05; // the fundamental next to the formants: without it a high voice sounds thin
 const SAW_GAIN = 0.35, SAW_LOWPASS = 1800; // the saw source is much brighter than vocal folds: a gentle lowpass takes the buzz off
 const EFFORT_LIFT = 1.5; // a shouting clear voice: how much louder the formants above the second get
-const PULSE = { open: 0.4, close: 0.16 }; // glottal pulse: opening and closing share of the period
 const GRAIN_NOISE = 0.6; // texture of real vowels (frames.grain 1): breath noise in the open part of the pulse
 const LEAN_BODY = 0.45; // options.lean 1: the share of BODY_GAIN that is left, as in recordings where the fundamental does not dominate
 const ROUGH = { jitter: 0.03, shimmer: 0.3, noise: 0.5 }; // a strained voice (frames.rough 1): pitch and loudness wobble per period, noise in the open part of the pulse; not in the clear voice, where it croaks
-
-/** All parameters of the voice over time, one value per frame (FRAME_SECONDS apart). */
-export function createFrames(count) {
-  const array = () => new Float32Array(count);
-  return {
-    count, f0: array(), av: array(), ah: array(), af: array(), f1: array(), f2: array(), f3: array(), gain3: array().fill(1), damping: array().fill(1),
-    clearFreq: Array.from({ length: CLEAR_FORMANTS }, array), clearGain: Array.from({ length: CLEAR_FORMANTS }, array), clearWidth: Array.from({ length: CLEAR_FORMANTS }, array), // the clear voice: formants side by side
-    nasalMix: array(), nasalZero: array().fill(1000), nasalPole: array().fill(270), // nasal side branch: how much of it is in the path, and where its zero and pole sit (Hz)
-    vibrato: array(), effort: array(), rough: array(), grain: array(), filterFreq: array(), filterQ: array(), filterType: new Uint8Array(count),
-    filter2Freq: array(), filter2Q: array(), filter2Type: new Uint8Array(count), // optional second stage of the frication filter (sibilants: a highpass and a lowpass)
-    events: [], // bursts: short noise clicks that need finer timing than a frame
-  };
-}
-
-/** A burst event: noise through one filter that starts at `time` (s) and dies away with time constant `decay` (s) from `level`. */
-export function createBurst(time, decay, level, type, freq, q) {
-  return { time, decay, level, type: FILTER_TYPES[type], freq, q };
-}
-
-/** Derivative of the glottal flow at phase 0..1 of a period, scaled so the closing peak is 1. */
-export function glottalPulse(phase) {
-  const { open, close } = PULSE;
-  if (phase < open) return (close / open) * Math.sin(Math.PI * phase / open);
-  if (phase < open + close) return -Math.sin(Math.PI * (phase - open) / (2 * close));
-  return 0;
-}
-
-/** A biquad that takes out a band around `freq` and leaves the rest as it is. */
-function setNotch(f, freq, q, sampleRate) {
-  const w = 2 * Math.PI * freq / sampleRate, alpha = Math.sin(w) / (2 * q), a0 = 1 + alpha;
-  f.b0 = 1 / a0; f.b1 = -2 * Math.cos(w) / a0; f.b2 = f.b0; f.a1 = f.b1; f.a2 = (1 - alpha) / a0;
-}
-
-/** Smooths the jump of a saw (polyBLEP), which would otherwise alias. */
-function sawStep(t, dt) {
-  if (t < dt) { const x = t / dt; return x + x - x * x - 1; }
-  if (t > 1 - dt) { const x = (t - 1) / dt; return x * x + x + x + 1; }
-  return 0;
-}
-
-function resonator(freq, bandwidth, T) {
-  const c = -Math.exp(-2 * Math.PI * bandwidth * T), b = 2 * Math.exp(-Math.PI * bandwidth * T) * Math.cos(2 * Math.PI * freq * T);
-  return { a: 1 - b - c, b, c, y1: 0, y2: 0, x1: 0, x2: 0, zeroA: 1, zeroB: 0, zeroC: 0 };
-}
-/** Anti-resonator (a notch, gain 1 at DC): the zero of a nasal. State: x1, x2. */
-function setAntiResonator(r, freq, bandwidth, T) {
-  setResonator(r, freq, bandwidth, T);
-  r.zeroA = 1 / r.a; r.zeroB = -r.b / r.a; r.zeroC = -r.c / r.a;
-}
-function runAntiResonator(r, x) {
-  const y = r.zeroA * x + r.zeroB * r.x1 + r.zeroC * r.x2;
-  r.x2 = r.x1; r.x1 = x;
-  return y;
-}
-function setResonator(r, freq, bandwidth, T) {
-  r.c = -Math.exp(-2 * Math.PI * bandwidth * T);
-  r.b = 2 * Math.exp(-Math.PI * bandwidth * T) * Math.cos(2 * Math.PI * freq * T);
-  r.a = 1 - r.b - r.c;
-}
-function runResonator(r, x) {
-  const y = r.a * x + r.b * r.y1 + r.c * r.y2;
-  r.y2 = r.y1; r.y1 = y;
-  return y;
-}
-function newFilter() { return { b0: 0, b1: 0, b2: 0, a1: 0, a2: 0, x1: 0, x2: 0, y1: 0, y2: 0 }; }
-/** One sample through a biquad filter (state kept in `f`). */
-function runFilter(f, x) {
-  const y = f.b0 * x + f.b1 * f.x1 + f.b2 * f.x2 - f.a1 * f.y1 - f.a2 * f.y2;
-  f.x2 = f.x1; f.x1 = x; f.y2 = f.y1; f.y1 = y;
-  return y;
-}
-function setFilter(f, type, freq, q, sampleRate) {
-  const w = 2 * Math.PI * Math.min(freq, sampleRate * 0.45) / sampleRate, cosW = Math.cos(w), alpha = Math.sin(w) / (2 * Math.max(0.05, q));
-  let b0 = 0, b1 = 0, b2 = 0;
-  if (type === FILTER_TYPES.lowpass) { b0 = (1 - cosW) / 2; b1 = 1 - cosW; b2 = b0; }
-  else if (type === FILTER_TYPES.highpass) { b0 = (1 + cosW) / 2; b1 = -(1 + cosW); b2 = b0; }
-  else { b0 = alpha; b2 = -alpha; }
-  const a0 = 1 + alpha;
-  f.b0 = b0 / a0; f.b1 = b1 / a0; f.b2 = b2 / a0; f.a1 = -2 * cosW / a0; f.a2 = (1 - alpha) / a0;
-}
 
 /**
  * Renders frames to samples.
@@ -177,7 +94,7 @@ export function renderFrames(frames, sampleRate, options = {}) {
       vibratoPhase += 2 * Math.PI * vibratoRate * T;
       pitch = f0;
       phase += f0 * T;
-      const rough = clear > 0 ? 0 : at(frames.rough, k, fr), grain = at(frames.grain, k, fr);
+      const rough = Math.max(at(frames.croak, k, fr), clear > 0 ? 0 : at(frames.rough, k, fr)), grain = at(frames.grain, k, fr);
       if (phase >= 1) {
         phase -= 1; wobble = 1 + (jitter + rough * ROUGH.jitter) * (random() * 2 - 1);
         shimmer = rough > 0 ? 1 + rough * ROUGH.shimmer * (random() * 2 - 1) : 1;
