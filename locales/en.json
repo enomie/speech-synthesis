@@ -107,5 +107,11 @@
   "texture.title": "Voice texture",
   "texture.hint": "The controls \"Grain\" and \"Lean voice\" are on the left. Set both to 0 for the voice as it was, then back to 1. Try both genders; the lean control only acts on the male voice.",
   "features.texture.title": "Voice texture",
-  "features.texture.text": "Vowels carry a little breath noise, and the male voice has less of the extra fundamental. Both were set by measuring recordings of real voices. Consonants and nasals stay clean."
+  "features.texture.text": "Vowels carry a little breath noise, and the male voice has less of the extra fundamental. Both were set by measuring recordings of real voices. Consonants and nasals stay clean.",
+  "signs.title": "Signs",
+  "signs.hint": "Keys beyond letters. Marks act on the sound before them: > higher, < lower, + louder, = longer, $ wobble, # croak. Pairs: ( ) whisper, \" \" shout. Noises: * click, % lip flutter, & breath in.",
+  "features.signs.title": "The keyboard as an instrument",
+  "features.signs.text": "Signs shape how something is said or add mouth noises. Repeating a mark makes it stronger.",
+  "features.cache.title": "Rendered once",
+  "features.cache.text": "Each text is computed once per voice and control setting, then replayed. The grunts are prepared when audio starts."
 }

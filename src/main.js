@@ -3,7 +3,8 @@ import { createAudioHost } from './engine/audio-host.js';
 import { createVoice } from './engine/voice.js';
 import { createSpectrogramPanel } from './analysis/spectrogram-panel.js';
 import { applyTranslations } from './i18n.js';
-import { KNOBS, LANGUAGES, GRUNT_BUTTONS, TEST_SENTENCES, TEST_CONSONANTS, TEST_QUALITY, TEST_SPELLING, TEST_UMLAUTS, TEST_NASALS, TEST_SPECTROGRAM, TEST_BAND, TEST_SHOUT, TEST_CLEAR, TEST_TEXTURE, TEST_WORDS } from './vocabulary.js';
+import { KNOBS, GRUNT_BUTTONS } from './vocabulary.js';
+import { buildSections } from './playground/build-sections.js';
 
 const host = createAudioHost();
 const voice = createVoice(host);
@@ -22,22 +23,11 @@ function sayText() {
   spectrogramPanel.analyze(text); // every sound button shows its spectrogram as it plays
 }
 
-$('start').addEventListener('click', startAudio);
+function preloadGrunts() { voice.preload(GRUNT_BUTTONS, $('gender').value, num('knob-intensity'), num('knob-pitchScale')); }
+
+$('start').addEventListener('click', () => { startAudio(); preloadGrunts(); });
 $('say').addEventListener('click', sayText);
-for (const text of GRUNT_BUTTONS) {
-  const button = document.createElement('button');
-  button.textContent = text;
-  button.addEventListener('click', () => { $('text').value = text; sayText(); });
-  $('grunts').append(button);
-}
-for (const [list, container] of [[TEST_SENTENCES, 'sentences'], [TEST_QUALITY, 'quality'], [TEST_CONSONANTS, 'consonants'], [TEST_SPELLING, 'spelling'], [TEST_UMLAUTS, 'umlauts'], [TEST_NASALS, 'nasals'], [TEST_SPECTROGRAM, 'spectrogram-tests'], [TEST_BAND, 'band'], [TEST_SHOUT, 'shout'], [TEST_CLEAR, 'clear'], [TEST_TEXTURE, 'texture'], [TEST_WORDS, 'words']]) {
-  for (const text of list) {
-    const button = document.createElement('button');
-    button.textContent = text;
-    button.addEventListener('click', () => { $('text').value = text; sayText(); });
-    $(container).append(button);
-  }
-}
+buildSections($('sounds'), (text) => { $('text').value = text; sayText(); });
 function setKnob(knob, value) {
   $('knob-' + knob.key).value = value;
   $('knob-' + knob.key + '-value').textContent = value;
@@ -57,16 +47,5 @@ $('knobs-plain').addEventListener('click', () => { // A/B: the plain voice witho
   sayText();
 });
 $('knobs-reset').addEventListener('click', () => { for (const knob of KNOBS) setKnob(knob, knob.value); });
-for (const language of LANGUAGES) {
-  const row = document.createElement('div'), name = document.createElement('strong'), text = document.createElement('span'), phonetic = document.createElement('code'), button = document.createElement('button');
-  row.className = 'language';
-  name.textContent = language.name; name.lang = language.key;
-  text.textContent = language.text; text.lang = language.key; text.dir = language.direction; text.className = 'native';
-  phonetic.textContent = language.phonetic;
-  button.dataset.i18n = 'languages.say';
-  button.addEventListener('click', () => { $('text').value = language.phonetic; sayText(); });
-  row.append(name, text, phonetic, button);
-  $('languages').append(row);
-}
 $('language').addEventListener('change', (e) => applyTranslations(document, e.target.value));
 applyTranslations(document, 'en');

@@ -107,5 +107,11 @@
   "texture.title": "Stimmtextur",
   "texture.hint": "Die Regler „Körnung“ und „Schlanke Stimme“ stehen links. Beide auf 0 ergibt die Stimme wie bisher, dann zurück auf 1. Probiere beide Geschlechter; der zweite Regler wirkt nur auf die männliche Stimme.",
   "features.texture.title": "Stimmtextur",
-  "features.texture.text": "Vokale bekommen ein wenig Atemrauschen, die männliche Stimme weniger zusätzlichen Grundton. Beides wurde an Aufnahmen echter Stimmen gemessen. Konsonanten und Nasale bleiben sauber."
+  "features.texture.text": "Vokale bekommen ein wenig Atemrauschen, die männliche Stimme weniger zusätzlichen Grundton. Beides wurde an Aufnahmen echter Stimmen gemessen. Konsonanten und Nasale bleiben sauber.",
+  "signs.title": "Zeichen",
+  "signs.hint": "Tasten neben den Buchstaben. Markierungen wirken auf den Laut davor: > höher, < tiefer, + lauter, = länger, $ wackeln, # krächzen. Paare: ( ) flüstern, \" \" schreien. Geräusche: * Schnalzer, % Lippenflattern, & Einatmen.",
+  "features.signs.title": "Die Tastatur als Instrument",
+  "features.signs.text": "Zeichen formen, wie etwas gesagt wird, oder fügen Mundgeräusche hinzu. Eine Markierung zu wiederholen verstärkt sie.",
+  "features.cache.title": "Einmal berechnet",
+  "features.cache.text": "Jeder Text wird je Stimme und Reglerstellung einmal berechnet und dann wiedergegeben. Die Grunzer werden beim Audiostart vorbereitet."
 }

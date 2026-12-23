@@ -13,7 +13,6 @@ const WOBBLE_DEPTH = 0.07; // pitch wave of the "$" mark, per mark
 const WHISPER_BREATH = 0.7; // breath that replaces the voice in a whisper
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => (isFinite(v) ? v : f);
-const stopPlace = (symbol) => (['t', 'd'].indexOf(symbol) !== -1 ? STOP_PLACE.tip : ['k', 'g', 'q'].indexOf(symbol) !== -1 ? STOP_PLACE.back : STOP_PLACE.lips);
 
 const isContinuant = (p) => !!p && p.voiced && p.kind !== 'stop' && p.kind !== 'pause';
 

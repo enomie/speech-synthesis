@@ -37,6 +37,12 @@ export const TERMS = {
   clearVoice: 'The voice with its formants side by side and no frication noise on the vowels, instead of the cascade. Not: opera voice, singer.',
   throat: 'The formant table of a singing voice type (tenor, alto) used by the clear voice. Not: timbre, preset.',
   saw: 'A saw wave as the source of the clear voice instead of the glottal pulse, to compare. Not: oscillator.',
+  sign: 'A keyboard character that is not a letter but changes or adds sound. Not: symbol (that names a phone), command.',
+  mark: 'A sign that changes the sound right before it. Not: modifier.',
+  pair: 'Two signs that change everything between them. Not: bracket, block.',
+  noise: 'A sound a mouth makes without speaking: click, lip flutter, breath in. Not: effect.',
+  pauseSign: 'A sign that ends a word or clause and can shape what came before. Not: punctuation.',
+  renderCache: 'Keeps rendered samples so each is computed once. Not: pool, buffer.',
   liquid: 'The r and l sounds. Not: semivowel, approximant.',
   burst: 'The short noise puff when a stop sound (b d g, p t k) opens. Not: click, pop.',
   vibrato: 'Slow regular pitch wave on a held vowel. Not: tremolo, wobble.',
@@ -62,6 +68,7 @@ export const ACTIONS = {
   splat: 'splat',
   init: 'init',
   setMuted: 'setMuted',
+  preload: 'preload',
 };
 
 /** Grunts and test sentences are written phonetically, the way the voice reads letters: "hau" not "how", "autsh" not "ouch". One letter = one sound: c, q, x and y are not used (write k, s, ks, j or i). Vowels a e i o u ä ö ü, doubled = held; two vowels glide (ai, ei, oi, au, ou ...), so "ei" is /ei/ and German "ei" is written ai, German "eu" oi. j is the y-sound of "ja". sh tsh zh dzh ts kh gh ng ny th are single sounds, each with exactly one spelling (sch, tsch, dsch, dj, tz and nj are only accepted as plain spelling and rewritten to those) (gh is the voiced back fricative, also the French r). a, e or o followed by q (before a consonant or the end) is a nasal vowel, any other q is the pharyngeal h of Arabic (the voice itself uses the symbols ã õ ẽ ħ; only these typeable spellings are written), rr is a trilled r. */
@@ -141,6 +148,9 @@ export const TEST_TEXTURE = ['aaaa', 'oooo', 'uuuu', 'aaaa!', 'mama', 'halooo', 
 export const TEST_WORDS = ['rats fats', 'kuul!', 'paarti! paarti? paarti.', 'ha! ha! ha! ha! ha!', 'sori', 'salaami', 'minimum', 'mom',
   'juhuu!', 'ups!', 'okei', 'tshüs', 'dangke', 'banaane', 'shokolaade', 'krokodail', 'pitsa', 'wau wau!'];
 
+/** Texts for the signs section: marks, pairs and noises (table: src/engine/text/symbols.js). */
+export const TEST_SIGNS = ['nooo>$!', 'noo', 'noo>>', 'noo<<', 'hei+!', 'ha=a ha', 'uuuh$', 'aaa#', '(hei du) helo', '"nain" nain', 'mm* mm*', '%', '& huu!', 'aaa#< (hilfe) %'];
+
 /** Allowed values of gender. */
 export const GENDERS = ['male', 'female'];
 
@@ -179,6 +189,12 @@ export const TERMS_DE = {
   clearVoice: 'Klare Stimme',
   throat: 'Kehle',
   saw: 'Sägezahn',
+  sign: 'Zeichen',
+  mark: 'Markierung',
+  pair: 'Klammerpaar',
+  noise: 'Geräusch',
+  pauseSign: 'Pausenzeichen',
+  renderCache: 'Zwischenspeicher',
   liquid: 'Fließlaut',
   burst: 'Knall',
   vibrato: 'Vibrato',

@@ -10,12 +10,39 @@ src/
 │   ├── timbre.js
 │   └── timbre.test.js
 ├── engine/
+│   ├── data/
+│   │   ├── index.js
+│   │   ├── letters.js
+│   │   ├── rewrites.js
+│   │   ├── sounds.js
+│   │   ├── throats.js
+│   │   └── voices.js
+│   ├── plan/
+│   │   ├── constants.js
+│   │   ├── noise-profile.js
+│   │   ├── plan-frames.js
+│   │   ├── plan-noises.js
+│   │   ├── throat.js
+│   │   └── track.js
+│   ├── synth/
+│   │   ├── filters.js
+│   │   ├── frames.js
+│   │   ├── render-frames.js
+│   │   └── source.js
+│   ├── text/
+│   │   ├── parse-text.js
+│   │   ├── phones.js
+│   │   ├── spelling.js
+│   │   └── symbols.js
 │   ├── audio-host.js
-│   ├── synth-core.js
-│   ├── voice-data.js
-│   ├── voice-plan.js
+│   ├── prosody.js
+│   ├── render-cache.js
+│   ├── signs.test.js
 │   ├── voice.js
 │   └── voice.test.js
+├── playground/
+│   ├── build-sections.js
+│   └── sections.js
 ├── i18n.js
 ├── i18n.test.js
 ├── main.js

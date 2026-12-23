@@ -16,10 +16,14 @@ Development-only project: docs are English; the playground UI has EN + DE.
 
 - `index.html` – playground page.
 - `src/main.js` – wires the page to the voice.
-- `src/engine/voice-data.js` – phoneme data (vowels, consonants, clusters, word rewrites).
-- `src/engine/voice.js` – text to phones, scheduling of the sound, phrase lists, voice API.
-- `src/engine/voice-plan.js` – phones to parameter frames (pitch, formants, voicing, noise as tracks that glide across sounds).
-- `src/engine/synth-core.js` – frames to samples: glottal pulse source, formant resonators, frication filter. Pure code.
+- `src/playground/` – the sound sections of the page, built from one list.
+- `src/engine/data/` – sounds, letters, word rewrites, singing tables, voices and phrase lists.
+- `src/engine/voice.js` – the public voice API and playback.
+- `src/engine/text/` – text to phones: spelling, parser, and the table of all signs (`symbols.js`).
+- `src/engine/prosody.js` – timing, stress and sentence melody.
+- `src/engine/plan/` – phones to parameter frames (pitch, formants, voicing, noise as tracks that glide across sounds).
+- `src/engine/synth/` – frames to samples: voice source, filters, frication. Pure code.
+- `src/engine/render-cache.js` – render once, replay.
 - `src/engine/audio-host.js` – audio context, master chain, voice bus and reverb, noise buffer.
 - `src/analysis/` – spectrogram, voice measures (pitch, formants, voice source) and timbre comparison, for the playground and the comparison scripts.
 - `src/vocabulary.js` – canonical names. Read it before writing code.
@@ -29,10 +33,9 @@ Development-only project: docs are English; the playground UI has EN + DE.
 - `scripts/compare-spectrogram.mjs` – measures and stacked spectrograms of recordings and synth texts; usage at the top of the file.
 - `scripts/compare-vowels.mjs` – finds steady vowels in a recording and measures how far the synth's timbre is from them; usage at the top of the file.
 
-## Planning
+## Further docs
 
-- `docs/rebuild-plan.md` – planned rebuild of the engine and playground.
-- `docs/symbols.md` – proposed signs beyond letters.
+- `docs/signs.md` – how the signs beyond letters work.
 - `docs/sound-gaps.md` – what the voice still lacks.
 
 ## Rules
