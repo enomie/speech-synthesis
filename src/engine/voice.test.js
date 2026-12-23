@@ -407,7 +407,7 @@ describe('presence and shout', () => {
   const RATE = 44100;
   const render = (text, tuning) => {
     const v = createVoice({});
-    Object.assign(v.tuning, { clear: 0 }, tuning);
+    Object.assign(v.tuning, { clear: 0, presence: 1, breath: 1 }, tuning);
     let seed = 7;
     return v.render(text, 'male', 1, 1, RATE, () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; });
   };
@@ -608,5 +608,62 @@ describe('wobble knob', () => {
   it('makes the pitch of every voiced sound wave', () => {
     expect(Math.max(...renderWith({ wobble: 1, vibrato: 0 }).frames.vibrato)).toBeGreaterThan(0.05);
     expect(Math.max(...renderWith({ vibrato: 0 }).frames.vibrato)).toBe(0);
+  });
+});
+
+const voicedFrames = (frames) => [...frames.av.keys()].filter((j) => frames.av[j] > 0.001);
+const sum = (array, list) => list.reduce((total, j) => total + array[j], 0);
+
+describe('drift', () => {
+  it('lets a held vowel waver, and is silent at 0', () => {
+    const still = renderWith({ drift: 0 }), alive = renderWith({ drift: 1 });
+    expect(still.samples.length).toBe(alive.samples.length);
+    expect(alive.samples.some((s, i) => Math.abs(s - still.samples[i]) > 0.01)).toBe(true);
+  });
+});
+
+describe('onset', () => {
+  it('starts breathy and slow when soft, strong when hard', () => {
+    const neutral = renderWith({ onset: 0 }), soft = renderWith({ onset: -1 }), hard = renderWith({ onset: 1 });
+    const start = voicedFrames(neutral.frames).slice(0, 6);
+    expect(sum(soft.frames.av, start)).toBeLessThan(sum(neutral.frames.av, start));
+    expect(sum(soft.frames.ah, start)).toBeGreaterThan(sum(neutral.frames.ah, start));
+    expect(sum(hard.frames.av, start)).toBeGreaterThan(sum(neutral.frames.av, start));
+  });
+});
+
+describe('release', () => {
+  it('lets the end of a phrase sink in pitch and run out into breath', () => {
+    const neutral = renderWith({ release: 0 }), falling = renderWith({ release: 1 });
+    const end = voicedFrames(neutral.frames).slice(-8), start = voicedFrames(neutral.frames).slice(0, 8);
+    expect(sum(falling.frames.f0, end)).toBeLessThan(sum(neutral.frames.f0, end));
+    expect(sum(falling.frames.ah, end)).toBeGreaterThan(sum(neutral.frames.ah, end));
+    expect(sum(falling.frames.f0, start)).toBe(sum(neutral.frames.f0, start));
+  });
+});
+
+describe('effort', () => {
+  it('raises the pitch and brightens a pressed voice, lowers and softens a relaxed one', () => {
+    const soft = renderWith({ effort: -1 }), neutral = renderWith({ effort: 0 }), pressed = renderWith({ effort: 1 });
+    const j = voicedFrames(neutral.frames)[20];
+    expect(pressed.frames.f0[j]).toBeGreaterThan(neutral.frames.f0[j]);
+    expect(soft.frames.f0[j]).toBeLessThan(neutral.frames.f0[j]);
+    expect(pressed.frames.clearGain[2][j]).toBeGreaterThan(neutral.frames.clearGain[2][j]);
+    expect(soft.frames.clearGain[2][j]).toBeLessThan(neutral.frames.clearGain[2][j]);
+  });
+  it('follows the intensity: a louder call is also higher', () => {
+    const at = (intensity) => createVoice({}).render('aaaa', 'male', intensity, 1, 16000, seeded()).frames.f0[30];
+    expect(at(1.3)).toBeGreaterThan(at(1));
+  });
+});
+
+describe('breath and presence in the clear voice', () => {
+  it('both change the sound, and are off by default', () => {
+    const plain = renderWith({});
+    expect(createVoice({}).tuning).toMatchObject({ clear: 1, breath: 0, presence: 0 });
+    for (const tuning of [{ breath: 2 }, { presence: 1 }]) {
+      const changed = renderWith(tuning);
+      expect(changed.samples.some((s, i) => Math.abs(s - plain.samples[i]) > 0.005), JSON.stringify(tuning)).toBe(true);
+    }
   });
 });

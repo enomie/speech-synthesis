@@ -80,3 +80,10 @@ describe('render cache', () => {
     voice.tuning.grain = 1;
   });
 });
+
+describe('a sign before a sound written with two letters', () => {
+  const symbols = (text) => createVoice({}).phones(text).map((p) => p.symbol);
+  it('leaves gh, ng and kh whole', () => {
+    for (const [signed, plain] of [['boqzhuu+gh', 'boqzhuugh'], ['aa>gh', 'aagh'], ['dii+ng', 'diing'], ['aa=kh', 'aakh']]) expect(symbols(signed), signed).toEqual(symbols(plain));
+  });
+});

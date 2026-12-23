@@ -40,6 +40,10 @@ export const TERMS = {
   bodySize: 'How big the speaker sounds (factor on the vocal tract, 1 = normal), independent of gender and pitch. Not: tractSize (follows gender and pitchScale).',
   whisper: 'Breath in place of the voice.',
   wobble: 'A wide, quick pitch wave on every voiced sound (the $ mark or the knob). Not: vibrato (slight, on held vowels).',
+  drift: 'Slow random wandering of pitch, loudness and formants. Not: jitter (fast, per period).',
+  onset: 'How a phrase starts: soft and breathy or hard.',
+  release: 'How a phrase ends: the voice sinks and runs out into breath.',
+  effort: 'How hard the speaker works: relaxed (soft, breathy) or pressed (higher, brighter). Follows intensity too.',
   knobGroup: 'Sliders of the playground that act on the same part of the sound, shown under one heading. Not: category, section (that is a sound section).',
   clearVoice: 'The voice with its formants side by side and no frication noise on the vowels, instead of the cascade. Not: opera voice, singer.',
   throat: 'The formant table of a singing voice type (tenor, alto) used by the clear voice. Not: timbre, preset.',
@@ -85,24 +89,19 @@ export const ACTIONS = {
  * written in the voice's own letters so it sounds right in that language (see the spelling rules above).
  */
 export const LANGUAGES = [
-  { key: 'en', name: 'English', text: 'Hello, how are you?', phonetic: 'helou, hau aar juu?', direction: 'ltr' },
-  { key: 'de', name: 'Deutsch', text: "Hallo, wie geht's dir?", phonetic: 'halo, vii geets diia?', direction: 'ltr' },
-  { key: 'es', name: 'Español', text: 'Hola, ¿cómo estás?', phonetic: 'ola, komo estaas?', direction: 'ltr' },
-  { key: 'fr', name: 'Français', text: 'Bonjour, comment ça va ?', phonetic: 'boqzhuugh, komaq sa va?', direction: 'ltr' },
-  { key: 'ar', name: 'العربية', text: 'مرحبا، كيف حالك؟', phonetic: 'marrqaba, kiif qaalak?', direction: 'rtl' },
+  { key: 'en', name: 'English', text: 'Hello, how are you?', phonetic: 'helo+u, hau aa+r juu?', direction: 'ltr' },
+  { key: 'de', name: 'Deutsch', text: "Hallo, wie geht's dir?", phonetic: 'ha+lo, vii gee+ts diia?', direction: 'ltr' },
+  { key: 'es', name: 'Español', text: 'Hola, ¿cómo estás?', phonetic: 'o+la, ko+mo estaa+s?', direction: 'ltr' },
+  { key: 'fr', name: 'Français', text: 'Bonjour, comment ça va ?', phonetic: 'boqzhuu+gh, komaq= sa va+?', direction: 'ltr' },
+  { key: 'ar', name: 'العربية', text: 'مرحبا، كيف حالك؟', phonetic: 'ma+rrqaba, kii+f qaa+lak?', direction: 'rtl' },
 ];
 
 /**
- * The sliders of the playground, in knob groups that follow the sound from the voice model to the output.
+ * The sliders of the playground, in knob groups that follow the sound from the speaker to the output.
  * `tuning` knobs set voice.tuning[key] (off value: `off`, else 0; start value: `value`); the others are arguments of say. label = i18n key.
  * `isSwitch`: on/off only (value 1 or 0), shown as a switch instead of a slider.
- * `model`: the knob only has an effect in that voice model ('clear' = clear voice on, 'cascade' = off).
  */
 export const KNOB_GROUPS = [
-  { key: 'model', label: 'knobGroups.model', knobs: [
-    { key: 'clear', label: 'knobs.clear', isSwitch: true, value: 1, tuning: true },
-    { key: 'saw', label: 'knobs.saw', isSwitch: true, value: 0, tuning: true, model: 'clear' },
-  ] },
   { key: 'speaker', label: 'knobGroups.speaker', knobs: [
     { key: 'pitchScale', label: 'voice.pitchScale', min: 0.7, max: 1.4, step: 0.01, value: 1, tuning: false },
     { key: 'size', label: 'knobs.size', min: 0, max: 1.5, step: 0.1, value: 1, tuning: true },
@@ -114,14 +113,18 @@ export const KNOB_GROUPS = [
     { key: 'melody', label: 'knobs.melody', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
     { key: 'shout', label: 'knobs.shout', min: 0, max: 1.5, step: 0.1, value: 1, tuning: true },
     { key: 'wobble', label: 'knobs.wobble', min: 0, max: 2, step: 0.1, value: 0, tuning: true },
+    { key: 'onset', label: 'knobs.onset', min: -1, max: 1, step: 0.1, value: 0, tuning: true },
+    { key: 'release', label: 'knobs.release', min: 0, max: 1.5, step: 0.1, value: 0, tuning: true },
+    { key: 'effort', label: 'knobs.effort', min: -1, max: 1, step: 0.1, value: 0, tuning: true },
     { key: 'vibrato', label: 'knobs.vibrato', min: 0, max: 3, step: 0.1, value: 1, tuning: true },
   ] },
   { key: 'source', label: 'knobGroups.source', knobs: [
     { key: 'roughness', label: 'knobs.roughness', min: 0, max: 2, step: 0.1, value: 0, tuning: true },
     { key: 'glottal', label: 'knobs.glottal', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
-    { key: 'breath', label: 'knobs.breath', min: 0, max: 4, step: 0.1, value: 1, tuning: true, model: 'cascade' },
+    { key: 'breath', label: 'knobs.breath', min: 0, max: 4, step: 0.1, value: 0, tuning: true },
     { key: 'grain', label: 'knobs.grain', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
     { key: 'whisper', label: 'knobs.whisper', min: 0, max: 1, step: 0.05, value: 0, tuning: true },
+    { key: 'drift', label: 'knobs.drift', min: 0, max: 3, step: 0.1, value: 1, tuning: true },
     { key: 'jitter', label: 'knobs.jitter', min: 0, max: 4, step: 0.1, value: 1, tuning: true },
   ] },
   { key: 'consonants', label: 'knobGroups.consonants', knobs: [
@@ -131,8 +134,8 @@ export const KNOB_GROUPS = [
     { key: 'nasal', label: 'knobs.nasal', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
   ] },
   { key: 'color', label: 'knobGroups.color', knobs: [
-    { key: 'presence', label: 'knobs.presence', min: 0, max: 2, step: 0.1, value: 1, tuning: true, model: 'cascade' },
-    { key: 'lean', label: 'knobs.lean', min: 0, max: 1.5, step: 0.1, value: 1, tuning: true, model: 'clear' },
+    { key: 'presence', label: 'knobs.presence', min: 0, max: 2, step: 0.1, value: 0, tuning: true },
+    { key: 'lean', label: 'knobs.lean', min: 0, max: 1.5, step: 0.1, value: 1, tuning: true },
     { key: 'band', label: 'knobs.band', isSwitch: true, value: 1, tuning: true },
   ] },
 ];
@@ -177,6 +180,12 @@ export const TEST_ROUGHNESS = ['aaaa!', 'oooo', 'aarg!', 'ghaaa', 'nooo!', 'mm']
 export const TEST_BODY_SIZE = ['hoo hoo!', 'helo mai frend', 'aarg!', 'wii!'];
 export const TEST_WHISPER = ['helo, hau ar ju?', 'pst! kom hiir', 'oo noo', 'haha'];
 export const TEST_WOBBLE = ['aaaa', 'oooo', 'uuuu!', 'mama!', 'nooo!'];
+
+/** Texts for the drift, onset, release and effort sections. */
+export const TEST_DRIFT = ['aaaaaaaa', 'oooooooo', 'mmmmmm', 'helooo'];
+export const TEST_ONSET = ['aa!', 'oo', 'hei!', 'au!', 'uuf'];
+export const TEST_RELEASE = ['aaaa', 'oooo', 'mama', 'oo noo', 'ha ha ha'];
+export const TEST_EFFORT = ['au!', 'hei!', 'aaaa', 'oo noo!', 'helo mai frend'];
 
 /** Texts for the shout section: held vowels as a shout, next to the same as a statement; game words. */
 export const TEST_SHOUT = ['aaaa!', 'aaaa.', 'jaaaa!', 'nooooo!', 'huraaa!', 'wiiiii!', 'maama!', 'goo!'];
@@ -235,6 +244,10 @@ export const TERMS_DE = {
   bodySize: 'Körpergröße',
   whisper: 'Flüstern',
   wobble: 'Wackeln',
+  drift: 'Schwankung',
+  onset: 'Einsatz',
+  release: 'Ausklang',
+  effort: 'Anstrengung',
   knobGroup: 'Reglergruppe',
   clearVoice: 'Klare Stimme',
   throat: 'Kehle',

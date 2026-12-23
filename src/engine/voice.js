@@ -29,7 +29,7 @@ export function formantScale(tract, pitchScale, size) {
 export function createVoice(A) {
   const V = { bus: null, cur: null, busyUntil: 0, lastPhrase: '' };
   /** Live knobs of the playground: 1 = default, 0 = off. */
-  V.tuning = { melody: 1, vibrato: 1, jitter: 1, burst: 1, liquid: 1, nasal: 1, band: 1, glottal: 1, breath: 1, size: 1, hiss: 1, presence: 1, shout: 1, clear: 1, saw: 0, grain: 1, lean: 1, tempo: 1, roughness: 0, bodySize: 1, whisper: 0, wobble: 0 };
+  V.tuning = { melody: 1, vibrato: 1, jitter: 1, burst: 1, liquid: 1, nasal: 1, band: 1, glottal: 1, breath: 0, size: 1, hiss: 1, presence: 0, shout: 1, clear: 1, saw: 0, grain: 1, lean: 1, tempo: 1, roughness: 0, bodySize: 1, whisper: 0, wobble: 0, drift: 1, onset: 0, release: 0, effort: 0 };
   const BAND_LIMIT = 7000; // Hz: speech carries nothing above this (16 kHz telephone-wideband speech is enough); tuning.band = 0 switches the lowpass off
   const HIGH_BANDS = [[2800, 4, 1.35], [3600, 4, 1.35], [4800, 3, 1.1], [6200, 3, 0.7]]; // [Hz, Q, gain] parallel bands for the highs, scaled with the vocal tract; tuning.presence sets their level
   const JITTER = 0.004; // random pitch wobble of a living voice (relative)
@@ -91,12 +91,12 @@ export function createVoice(A) {
       throat: base.throat, spread: base.spread, throatScale: formantScale(1, pitchScale || 1, V.tuning.size) / body, // the singing tables already have the size of their singer
     };
     const { phones: timed, starts, melody, seconds } = scheduleSpeech(phones, V.tuning.melody, V.tuning.tempo);
-    const frames = planFrames({ phones: timed, starts, melody, vs, tuning: V.tuning, seconds: seconds + 0.12 });
+    const frames = planFrames({ phones: timed, starts, melody, vs, tuning: V.tuning, seconds: seconds + 0.12, intensity: intensity || 1 });
     const samples = renderFrames(frames, sampleRate, {
       softness: V.tuning.glottal, limit: V.tuning.band > 0 ? BAND_LIMIT : 0, jitter: JITTER * V.tuning.jitter, random: random || Math.random,
       bandwidths: D.FORMANT_BANDWIDTHS, upper: [3600 * vs.formantScale, 300],
       clear: V.tuning.clear, saw: V.tuning.saw, lean: V.tuning.lean * base.lean,
-      roughness: V.tuning.roughness,
+      roughness: V.tuning.roughness, drift: V.tuning.drift,
       presence: V.tuning.presence, higher: HIGH_BANDS.map(([freq, q, gain]) => [freq * vs.formantScale, q, gain]),
     });
     let peak = 0;

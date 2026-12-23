@@ -1,6 +1,6 @@
 // Plain spelling and typed stand-ins -> the phonetic letters of the voice. Signs that mean something are kept.
 import * as D from '../data/index.js';
-import { SIGN_CHARACTERS } from './symbols.js';
+import { SIGN_CHARACTERS, MARKS } from './symbols.js';
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const isVowel = (l) => has(D.VOWEL_LIBRARY, l);
@@ -47,6 +47,11 @@ function rewriteWord(word) {
   for (let i = 0; i < D.WORD_REWRITES.length; i++) out = out.replace(D.WORD_REWRITES[i][0], D.WORD_REWRITES[i][1]);
   return speakable(out);
 }
+/** A word with its marks. A mark inside a word cuts it in pieces that are not words, so such a word is taken as written, without rewrites. */
+function wordPattern() {
+  const letters = '[' + D.LETTER_CLASS + ']', marks = '[' + Object.keys(MARKS).map((m) => '\\' + m).join('') + ']';
+  return new RegExp(letters + '+(?:' + marks + '+' + letters + '+)*', 'g');
+}
 export function normalizePhonetic(text) {
-  return transliterate(text).replace(new RegExp('[^' + D.LETTER_CLASS + SIGN_CHARACTERS + '\\s]', 'g'), ' ').replace(/\s+/g, ' ').trim().replace(new RegExp('[' + D.LETTER_CLASS + ']+', 'g'), rewriteWord);
+  return transliterate(text).replace(new RegExp('[^' + D.LETTER_CLASS + SIGN_CHARACTERS + '\\s]', 'g'), ' ').replace(/\s+/g, ' ').trim().replace(wordPattern(), (word) => (new RegExp('^[' + D.LETTER_CLASS + ']+$').test(word) ? rewriteWord(word) : word));
 }

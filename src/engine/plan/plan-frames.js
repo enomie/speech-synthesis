@@ -6,8 +6,9 @@ import { FRAME_SECONDS, FILTER_TYPES, createFrames, createBurst, CLEAR_FORMANTS 
 import { createTrack } from './track.js';
 import { throatRow } from './throat.js';
 import { noiseProfile, isRounded, AFFRICATES, AFFRICATE, SIBILANT_ATTACK, SIBILANT_TAIL } from './noise-profile.js';
+import { applyEffort, shapeEdges } from './shape-voice.js';
 import { planNoise } from './plan-noises.js';
-import { BREATH_LEVEL, DROP_SHARE, R_EMPHASIS, VIBRATO, STOP_CLOSURE, FRICATIVE_VOICE, FRICATIVE_FIRST_FORMANT, NASAL, NASAL_BRANCH, CLEAR_CONSONANT, SHOUT, NASAL_RELEASE, R_OPENING, TRILL_PERIOD, QUICK_ONSET, FINAL_STOP, STOP_PLACE, stopPlace, VOICE_BAR, BURST_LEVEL, VOICED_BURST, ASPIRATION } from './constants.js';
+import { BREATH_LEVEL, DROP_SHARE, R_EMPHASIS, VIBRATO, STOP_CLOSURE, FRICATIVE_VOICE, FRICATIVE_FIRST_FORMANT, NASAL, NASAL_BRANCH, CLEAR_CONSONANT, EFFORT, SHOUT, NASAL_RELEASE, R_OPENING, TRILL_PERIOD, QUICK_ONSET, FINAL_STOP, STOP_PLACE, stopPlace, VOICE_BAR, BURST_LEVEL, VOICED_BURST, ASPIRATION } from './constants.js';
 
 const WOBBLE_DEPTH = 0.07; // pitch wave of the "$" mark, per mark
 const WHISPER_BREATH = 1.6; // breath that replaces the voice in a whisper
@@ -16,12 +17,24 @@ const finite = (v, f) => (isFinite(v) ? v : f);
 
 const isContinuant = (p) => !!p && p.voiced && p.kind !== 'stop' && p.kind !== 'pause';
 
+/** [from, to] seconds of every phrase: the sounds between two pauses. */
+function phraseSpans(phones, starts) {
+  const spans = [];
+  let open = null;
+  phones.forEach((p, i) => {
+    if (p.kind === 'pause') { open = null; return; }
+    if (!open) spans.push((open = [starts[i], starts[i]]));
+    open[1] = starts[i] + p.duration;
+  });
+  return spans;
+}
+
 /**
  * Plans the frames of one utterance.
  * phones, starts (seconds, one per phone), melody ([from, to] pitch factors per phone), vs (the voice: pitch, breath, brightness, intensity, formantScale),
  * tuning (the live knobs), seconds (length to plan). Returns frames for the synth core.
  */
-export function planFrames({ phones, starts, melody, vs, tuning, seconds }) {
+export function planFrames({ phones, starts, melody, vs, tuning, seconds, intensity = 1 }) {
   const frames = createFrames(Math.ceil(seconds / FRAME_SECONDS) + 2);
   const track = { f0: createTrack(), f1: createTrack(), f2: createTrack(), f3: createTrack(), gain3: createTrack(1), damping: createTrack(1), nasalMix: createTrack(0), nasalZero: createTrack(), nasalPole: createTrack(), av: createTrack(0), ah: createTrack(0), af: createTrack(0), vibrato: createTrack(0), effort: createTrack(0), rough: createTrack(0), croak: createTrack(0), grain: createTrack(0), filterFreq: createTrack(), filterQ: createTrack(), filter2Freq: createTrack(), filter2Q: createTrack() };
   const clearTracks = Array.from({ length: CLEAR_FORMANTS }, () => ({ freq: createTrack(), gain: createTrack(), width: createTrack() }));
@@ -121,7 +134,7 @@ export function planFrames({ phones, starts, melody, vs, tuning, seconds }) {
       track.av.add(peak, lv); track.av.add(Math.max(peak, tail), lv * 0.78);
       if (p.symbol === 'rr') for (let t = s + 0.03; t < end - 0.025; t += TRILL_PERIOD) { track.av.add(t, lv * 0.25); track.av.add(t + TRILL_PERIOD / 2, lv); } // trill: the tongue tip taps, the voice dips
       if (!isContinuant(next)) track.av.add(end, 0);
-      const breath = tuning.clear > 0 ? 0 : vs.breath * BREATH_LEVEL * tuning.breath * lv; // the clear voice is without breath noise
+      const breath = vs.breath * BREATH_LEVEL * tuning.breath * lv;
       if (!isContinuant(prev)) track.ah.add(s, 0);
       track.ah.add(peak, breath); track.ah.add(Math.max(peak, tail), breath);
       if (!isContinuant(next)) track.ah.add(end, 0);
@@ -161,8 +174,10 @@ export function planFrames({ phones, starts, melody, vs, tuning, seconds }) {
   for (const [from, to] of whispers) { // whisper: the folds stay open, breath takes the place of the voice
     for (let j = Math.max(0, Math.floor(from / FRAME_SECONDS)); j < Math.min(frames.count, Math.ceil(to / FRAME_SECONDS)); j++) { frames.ah[j] = Math.max(frames.ah[j], frames.av[j] * WHISPER_BREATH); frames.av[j] = 0; }
   }
+  clearTracks.forEach((t, n) => { t.freq.fill(frames.clearFreq[n]); t.gain.fill(frames.clearGain[n]); t.width.fill(frames.clearWidth[n]); });
+  applyEffort(frames, tuning.effort + (intensity - 1) * EFFORT.perIntensity);
+  shapeEdges(frames, phraseSpans(phones, starts), tuning);
   const hushed = clamp(tuning.whisper, 0, 1); // the whisper knob acts on the whole utterance
   if (hushed > 0) for (let j = 0; j < frames.count; j++) { frames.ah[j] = Math.max(frames.ah[j], frames.av[j] * WHISPER_BREATH * hushed); frames.av[j] *= 1 - hushed; }
-  clearTracks.forEach((t, n) => { t.freq.fill(frames.clearFreq[n]); t.gain.fill(frames.clearGain[n]); t.width.fill(frames.clearWidth[n]); });
   return frames;
 }

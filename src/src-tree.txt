@@ -22,6 +22,7 @@ src/
 │   │   ├── noise-profile.js
 │   │   ├── plan-frames.js
 │   │   ├── plan-noises.js
+│   │   ├── shape-voice.js
 │   │   ├── throat.js
 │   │   └── track.js
 │   ├── synth/

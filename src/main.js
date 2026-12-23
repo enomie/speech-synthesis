@@ -35,12 +35,6 @@ function setKnob(knob, value) {
     $('knob-' + knob.key + '-value').textContent = value;
   }
   if (knob.tuning) voice.tuning[knob.key] = Number(value);
-  if (knob.key === 'clear') showModelKnobs();
-}
-/** Greys out the sliders that have no effect in the current voice model. */
-function showModelKnobs() {
-  const model = voice.tuning.clear > 0 ? 'clear' : 'cascade';
-  for (const knob of KNOBS) if (knob.model) $('knob-' + knob.key).disabled = knob.model !== model;
 }
 for (const group of KNOB_GROUPS) {
   const heading = document.createElement('h3');
@@ -64,7 +58,6 @@ for (const group of KNOB_GROUPS) {
     $('knobs').append(label);
   }
 }
-showModelKnobs();
 $('knobs-plain').addEventListener('click', () => { // A/B: the plain voice without any of the tuning effects
   for (const knob of KNOBS) if (knob.tuning) setKnob(knob, knob.off ?? 0);
   sayText();

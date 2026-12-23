@@ -29,3 +29,6 @@ export const VOICE_BAR = 0.18; // voicing level during the closure of b d g
 export const BURST_LEVEL = 0.11; // level of the burst of p t k; a voiced stop (b d g) opens with this share of it, scaled by tuning.burst
 export const VOICED_BURST = 0.6;
 export const ASPIRATION = 1; // breath after the burst of p t k, relative to the voice's intensity (it runs through the formants of the next vowel)
+export const EFFORT = { pitch: 0.08, highs: 0.6, softBreath: 0.25, strain: 0.3, perIntensity: 1.2 }; // effort 1: higher, stronger upper formants, strain; effort -1: lower, softer, breathy; perIntensity: how much a louder call adds by itself
+export const ONSET = { softSeconds: 0.09, hardSeconds: 0.035, breath: 0.45, punch: 0.45, pitch: 0.05 }; // start of a phrase: length of a breathy and of a hard attack, breath of the one, extra loudness and pitch of the other
+export const RELEASE = { seconds: 0.14, pitch: 0.18, voice: 0.6, breath: 0.3 }; // end of a phrase: how long, how far the pitch sinks and the voice fades, breath that takes over
