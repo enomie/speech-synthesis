@@ -4,11 +4,11 @@ What the voice still lacks, compared to classic formant synths (Klatt, eSpeak NG
 
 ## Source (the voice itself)
 1. ~~Nasal antiresonance~~ done: nasal side branch (notch + low pole), knob `nasal`.
-2. **Parallel branch for fricatives and bursts.** Frication is added after the cascade through one or two filters. Klatt/eSpeak run a parallel formant bank with its own amplitude per formant, so s, sh, f, h and voiced fricatives (z, v) get a real spectrum and a buzz underneath.
+2. **Parallel branch for fricatives and bursts.** Frication is added next to the voice through one or two filters. Klatt/eSpeak run a parallel formant bank with its own amplitude per formant, so s, sh, f, h and voiced fricatives (z, v) get a real spectrum and a buzz underneath.
 3. **Voiced fricatives and breathy stops.** Voiced + noise at the same time is only partly modeled; no voice bar in b/d/g closures, no aspiration after p/t/k.
 4. **Source variety.** One pulse shape; no creak (vocal fry) at phrase ends, no amplitude shimmer, no diplophony, no pitch-dependent spectral tilt (loud/pressed vs. soft voices), no open-quotient change with intensity.
-5. **Formants 4 and 5 are fixed.** Real voices move them a little per speaker and phone; the fixed one sits at one place for the whole phrase. No bandwidth change with pitch or loudness.
-6. **No subglottal resonance and no lip radiation shaping** beyond the first-difference emphasis; this is part of why it sounds "clean-synthetic".
+5. **Formants 4 and 5 come from the singing tables.** Real voices move them a little per speaker and phone. No bandwidth change with pitch or loudness.
+6. **No subglottal resonance and no lip radiation shaping**; this is part of why it sounds "clean-synthetic".
 
 ## Articulation
 7. **Coarticulation is only overlap.** Targets are linear between phones. Other tools use locus equations (consonant formant onsets depend on the next vowel) and formant undershoot at fast tempo.

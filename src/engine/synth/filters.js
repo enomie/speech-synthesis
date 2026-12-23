@@ -11,16 +11,6 @@ export function resonator(freq, bandwidth, T) {
   const c = -Math.exp(-2 * Math.PI * bandwidth * T), b = 2 * Math.exp(-Math.PI * bandwidth * T) * Math.cos(2 * Math.PI * freq * T);
   return { a: 1 - b - c, b, c, y1: 0, y2: 0, x1: 0, x2: 0, zeroA: 1, zeroB: 0, zeroC: 0 };
 }
-/** Anti-resonator (a notch, gain 1 at DC): the zero of a nasal. State: x1, x2. */
-export function setAntiResonator(r, freq, bandwidth, T) {
-  setResonator(r, freq, bandwidth, T);
-  r.zeroA = 1 / r.a; r.zeroB = -r.b / r.a; r.zeroC = -r.c / r.a;
-}
-export function runAntiResonator(r, x) {
-  const y = r.zeroA * x + r.zeroB * r.x1 + r.zeroC * r.x2;
-  r.x2 = r.x1; r.x1 = x;
-  return y;
-}
 export function setResonator(r, freq, bandwidth, T) {
   r.c = -Math.exp(-2 * Math.PI * bandwidth * T);
   r.b = 2 * Math.exp(-Math.PI * bandwidth * T) * Math.cos(2 * Math.PI * freq * T);

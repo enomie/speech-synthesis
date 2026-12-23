@@ -8,12 +8,11 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function applyEffort(frames, effort) {
   const e = clamp(effort, -1, 1);
   if (!e) return;
-  const pressed = Math.max(0, e), relaxed = Math.max(0, -e);
+  const relaxed = Math.max(0, -e);
   for (let j = 0; j < frames.count; j++) {
     frames.f0[j] *= 1 + EFFORT.pitch * e;
     frames.effort[j] = clamp(frames.effort[j] + e, 0, 1); // sharper pulse and stronger highs
     frames.ah[j] += frames.av[j] * EFFORT.softBreath * relaxed;
-    frames.rough[j] += EFFORT.strain * pressed;
     for (let n = 1; n < CLEAR_FORMANTS; n++) frames.clearGain[n][j] *= 1 + EFFORT.highs * e;
   }
 }

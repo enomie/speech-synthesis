@@ -15,7 +15,7 @@ export const CLEAR_CONSONANT = { // voiced consonants in the clear voice: levels
   fricative: [1, 0.15, 0.05, 0, 0], // the buzz under the noise
   other: [1.3, 0.4, 0.15, 0, 0], // l r w j
 };
-export const SHOUT = { pitch: 0.8, onset: 0.85, crest: 1.1, fall: 0.85, crestAt: 0.3, firstFormant: 0.08, rough: 0.7, loudness: 0.15 }; // a shouted vowel: how much higher, its pitch arch (start, top, end), wider mouth, strain; scaled by the phone's shout and tuning.shout
+export const SHOUT = { pitch: 0.8, onset: 0.85, crest: 1.1, fall: 0.85, crestAt: 0.3, firstFormant: 0.08, loudness: 0.15 }; // a shouted vowel: how much higher, its pitch arch (start, top, end), wider mouth; scaled by the phone's shout and tuning.shout
 export const NASAL_RELEASE = 0.03; // seconds a vowel after a nasal takes to reach its formants: this glide is what tells m from n (the second formant starts at the place of the nasal)
 export const R_OPENING = 0.5; // clear voice: how far the first formant of an r follows the vowel next to it; a closed r between open vowels sweeps like a quack
 export const TRILL_PERIOD = 0.045; // seconds per tap of a trilled rr
@@ -29,6 +29,6 @@ export const VOICE_BAR = 0.18; // voicing level during the closure of b d g
 export const BURST_LEVEL = 0.11; // level of the burst of p t k; a voiced stop (b d g) opens with this share of it, scaled by tuning.burst
 export const VOICED_BURST = 0.6;
 export const ASPIRATION = 1; // breath after the burst of p t k, relative to the voice's intensity (it runs through the formants of the next vowel)
-export const EFFORT = { pitch: 0.08, highs: 0.6, softBreath: 0.25, strain: 0.3, perIntensity: 1.2 }; // effort 1: higher, stronger upper formants, strain; effort -1: lower, softer, breathy; perIntensity: how much a louder call adds by itself
+export const EFFORT = { pitch: 0.08, highs: 0.6, softBreath: 0.25, perIntensity: 1.2 }; // effort 1: higher, stronger upper formants; effort -1: lower, softer, breathy; perIntensity: how much a louder call adds by itself
 export const ONSET = { softSeconds: 0.09, hardSeconds: 0.035, breath: 0.45, punch: 0.45, pitch: 0.05 }; // start of a phrase: length of a breathy and of a hard attack, breath of the one, extra loudness and pitch of the other
 export const RELEASE = { seconds: 0.14, pitch: 0.18, voice: 0.6, breath: 0.3 }; // end of a phrase: how long, how far the pitch sinks and the voice fades, breath that takes over

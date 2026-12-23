@@ -1,5 +1,4 @@
 // The sounds of the voice: formant bandwidths, vowels, glides, consonants and clusters. Pure data.
-export const FORMANT_BANDWIDTHS = [80, 110, 170];
 export const VOWEL_LIBRARY = {
 a: { formants: [800, 1200, 2500], duration: 0.2, pitchDrop: 0.12, brightness: 0.52 },
 e: { formants: [530, 1850, 2600], duration: 0.18, pitchDrop: 0.1, brightness: 0.62 },

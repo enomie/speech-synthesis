@@ -135,7 +135,7 @@ describe('formant scale', () => {
 
 describe('synth core', () => {
   const seeded = () => { let seed = 7; return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; };
-  const steady = (count) => { const f = createFrames(count); f.f0.fill(120); f.av.fill(1); f.f1.fill(800); f.f2.fill(1200); f.f3.fill(2500); return f; };
+  const steady = (count) => { const f = createFrames(count); f.f0.fill(120); f.av.fill(1); [800, 1200, 2500].forEach((hz, n) => { f.clearFreq[n].fill(hz); f.clearGain[n].fill(1 / (n + 1)); f.clearWidth[n].fill(100); }); return f; };
   it('closes the glottal pulse: its derivative has no net area', () => {
     let sum = 0;
     for (let i = 0; i < 4000; i++) sum += glottalPulse(i / 4000);
@@ -176,18 +176,18 @@ describe('voice render', () => {
     for (let j = 1; j < frames.count; j++) {
       if (frames.av[j] > 0.1 && frames.av[j - 1] > 0.1) {
         expect(Math.abs(frames.f0[j] - frames.f0[j - 1])).toBeLessThan(frames.f0[j] * 0.1);
-        expect(Math.abs(frames.f1[j] - frames.f1[j - 1])).toBeLessThan(150);
+        expect(Math.abs(frames.clearFreq[0][j] - frames.clearFreq[0][j - 1])).toBeLessThan(150);
       }
     }
   });
   it('keeps the first formant low through a voiced fricative, so "iiz" does not quack', () => {
     const { frames } = voice.render('iiz', 'male', 1, 1, 22050, seeded());
-    for (let j = 0; j < frames.count; j++) if (frames.av[j] > 0.01) expect(frames.f1[j]).toBeLessThan(400);
+    for (let j = 0; j < frames.count; j++) if (frames.av[j] > 0.01) expect(frames.clearFreq[0][j]).toBeLessThan(400);
   });
   it('moves the first formant into and out of a nasal within a few frames, and mutes the nasal', () => {
     const { frames } = voice.render('mama', 'male', 1, 1, 22050, seeded());
     let steepest = 0, peak = 0;
-    for (let j = 1; j < frames.count; j++) { steepest = Math.max(steepest, Math.abs(frames.f1[j] - frames.f1[j - 1])); peak = Math.max(peak, frames.av[j]); }
+    for (let j = 1; j < frames.count; j++) { steepest = Math.max(steepest, Math.abs(frames.clearFreq[0][j] - frames.clearFreq[0][j - 1])); peak = Math.max(peak, frames.av[j]); }
     expect(steepest).toBeGreaterThan(80);
     expect(frames.av[Math.round(0.05 / FRAME_SECONDS)]).toBeLessThan(peak * 0.7);
     expect(Math.max(...frames.damping)).toBeGreaterThan(1.5);
@@ -206,7 +206,7 @@ describe('voice render', () => {
   it('shapes the mouth for the next vowel during a p t k', () => {
     const { frames } = voice.render('tai', 'male', 1, 1, 22050, seeded());
     const j = Math.round(frames.events[0].time / FRAME_SECONDS);
-    expect(Math.abs(frames.f1[j] - frames.f1[j + 4])).toBeLessThan(100);
+    expect(Math.abs(frames.clearFreq[0][j] - frames.clearFreq[0][j + 4])).toBeLessThan(150);
   });
   it('makes s and sh a broad plateau through two filter stages, not a narrow band', () => {
     for (const [text, low, high] of [['sa', 2800, 4500], ['sha', 1400, 2600]]) {
@@ -386,7 +386,7 @@ describe('m and n differ', () => {
   it('puts the second formant of m below that of n, in the murmur and as the vowel after it opens', () => {
     const f2At = (text, offset) => {
       const v = createVoice({}), r = v.render(text, 'male', 1, 1, 22050, seeded()), i = r.phones.findIndex((p) => p.kind === 'nasal');
-      return r.frames.f2[Math.round((r.starts[i] + r.phones[i].duration + offset) / FRAME_SECONDS)];
+      return r.frames.clearFreq[1][Math.round((r.starts[i] + r.phones[i].duration + offset) / FRAME_SECONDS)];
     };
     expect(f2At('aamaa', -0.03)).toBeLessThan(f2At('aanaa', -0.03) - 300);
     expect(f2At('aamaa', 0.01)).toBeLessThan(f2At('aanaa', 0.01));
@@ -407,7 +407,7 @@ describe('presence and shout', () => {
   const RATE = 44100;
   const render = (text, tuning) => {
     const v = createVoice({});
-    Object.assign(v.tuning, { clear: 0, presence: 1, breath: 1 }, tuning);
+    Object.assign(v.tuning, { presence: 1 }, tuning);
     let seed = 7;
     return v.render(text, 'male', 1, 1, RATE, () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; });
   };
@@ -417,25 +417,15 @@ describe('presence and shout', () => {
   };
   const topPitch = (r) => Math.max(...r.frames.f0);
 
-  it('keeps energy above the formants, and none extra with presence 0', () => {
-    expect(highBand(render('aaaa', {}))).toBeGreaterThan(highBand(render('aaaa', { presence: 0 })) + 20);
+  it('adds energy above the formants with presence', () => {
+    expect(highBand(render('aaaa', {}))).toBeGreaterThan(highBand(render('aaaa', { presence: 0 })) + 5);
   });
-  it('shouts a held vowel before "!", higher and strained', () => {
+  it('shouts a held vowel before "!", higher', () => {
     const shouted = render('aaaa!', {}), plain = render('aaaa!', { shout: 0 });
     expect(topPitch(shouted)).toBeGreaterThan(topPitch(plain) * 1.4);
-    expect(Math.max(...shouted.frames.rough)).toBeGreaterThan(0);
-    expect(Math.max(...plain.frames.rough)).toBe(0);
-  });
-  it('does not let a shouted vowel croak in the clear voice', () => {
-    const { frames } = render('nooo!', {});
-    const run = () => { let seed = 1; return renderFrames(frames, 22050, { clear: 1, random: () => (seed = seed * 16807 % 2147483647) / 2147483647 }); };
-    const strained = run();
-    frames.rough.fill(0);
-    expect(strained).toEqual(run());
   });
   it('does not shout a statement or a short vowel', () => {
-    expect(Math.max(...render('aaaa.', {}).frames.rough)).toBe(0);
-    expect(Math.max(...render('ak!', {}).frames.rough)).toBe(0);
+    for (const text of ['aaaa.', 'ak!']) expect(topPitch(render(text, {}))).toBe(topPitch(render(text, { shout: 0 })));
   });
 });
 
@@ -447,25 +437,16 @@ describe('clear voice', () => {
     let seed = 7;
     return v.render(text, 'female', 1, 1, RATE, () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; });
   };
-  const lowBand = (r) => {
-    const s = summarizeSpan(computeSpectrogram(r.samples, RATE), 0, r.seconds);
-    return s.bands[0].db - s.level;
-  };
-
-  it('keeps more of the fundamental than the cascade and puts no breath noise on a vowel', () => {
-    const clear = render('aaaa!', {}), old = render('aaaa!', { clear: 0 });
-    expect(lowBand(clear)).toBeGreaterThan(lowBand(old) + 3);
-    expect(Math.max(...clear.frames.ah)).toBe(0);
+  it('puts no breath noise on a vowel by default', () => {
+    expect(Math.max(...render('aaaa!', {}).frames.ah)).toBe(0);
   });
   it('glides between the two rows of a diphthong', () => {
     const f2 = render('ai', {}).frames.clearFreq[1];
     expect(Math.max(...f2)).toBeGreaterThan(f2[0] + 300);
   });
-  it('renders every source without blowing up', () => {
-    for (const tuning of [{}, { saw: 1 }]) {
-      const { samples } = render('halo mama, iii!', tuning);
-      expect(samples.every((x) => Number.isFinite(x) && Math.abs(x) <= 1)).toBe(true);
-    }
+  it('renders without blowing up', () => {
+    const { samples } = render('halo mama, iii!', {});
+    expect(samples.every((x) => Number.isFinite(x) && Math.abs(x) <= 1)).toBe(true);
   });
 });
 
@@ -576,22 +557,19 @@ describe('tempo', () => {
 });
 
 describe('roughness', () => {
-  it('changes the voice in both voice models', () => {
-    for (const clear of [1, 0]) {
-      const smooth = renderWith({ clear }), rough = renderWith({ clear, roughness: 1 });
-      expect(rough.samples.some((s, i) => Math.abs(s - smooth.samples[i]) > 0.01), 'clear ' + clear).toBe(true);
-    }
+  it('changes the voice', () => {
+    const smooth = renderWith({}), rough = renderWith({ roughness: 1 });
+    expect(rough.samples.some((s, i) => Math.abs(s - smooth.samples[i]) > 0.01)).toBe(true);
   });
 });
 
 describe('bodySize', () => {
-  it('lowers the formants of a big body and raises those of a small one, in both voice models, without touching the pitch', () => {
+  it('lowers the formants of a big body and raises those of a small one without touching the pitch', () => {
     const normal = renderWith({}), big = renderWith({ bodySize: 1.4 }), small = renderWith({ bodySize: 0.7 });
-    for (const name of ['f1', 'f2']) {
-      expect(big.frames[name][20]).toBeLessThan(normal.frames[name][20]);
-      expect(small.frames[name][20]).toBeGreaterThan(normal.frames[name][20]);
+    for (const n of [0, 1]) {
+      expect(big.frames.clearFreq[n][20]).toBeLessThan(normal.frames.clearFreq[n][20]);
+      expect(small.frames.clearFreq[n][20]).toBeGreaterThan(normal.frames.clearFreq[n][20]);
     }
-    expect(big.frames.clearFreq[1][20]).toBeLessThan(normal.frames.clearFreq[1][20]);
     expect(big.pitch).toBe(normal.pitch);
   });
 });
@@ -657,10 +635,10 @@ describe('effort', () => {
   });
 });
 
-describe('breath and presence in the clear voice', () => {
+describe('breath and presence', () => {
   it('both change the sound, and are off by default', () => {
     const plain = renderWith({});
-    expect(createVoice({}).tuning).toMatchObject({ clear: 1, breath: 0, presence: 0 });
+    expect(createVoice({}).tuning).toMatchObject({ breath: 0, presence: 0 });
     for (const tuning of [{ breath: 2 }, { presence: 1 }]) {
       const changed = renderWith(tuning);
       expect(changed.samples.some((s, i) => Math.abs(s - plain.samples[i]) > 0.005), JSON.stringify(tuning)).toBe(true);

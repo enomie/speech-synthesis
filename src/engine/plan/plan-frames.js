@@ -36,7 +36,7 @@ function phraseSpans(phones, starts) {
  */
 export function planFrames({ phones, starts, melody, vs, tuning, seconds, intensity = 1 }) {
   const frames = createFrames(Math.ceil(seconds / FRAME_SECONDS) + 2);
-  const track = { f0: createTrack(), f1: createTrack(), f2: createTrack(), f3: createTrack(), gain3: createTrack(1), damping: createTrack(1), nasalMix: createTrack(0), nasalZero: createTrack(), nasalPole: createTrack(), av: createTrack(0), ah: createTrack(0), af: createTrack(0), vibrato: createTrack(0), effort: createTrack(0), rough: createTrack(0), croak: createTrack(0), grain: createTrack(0), filterFreq: createTrack(), filterQ: createTrack(), filter2Freq: createTrack(), filter2Q: createTrack() };
+  const track = { f0: createTrack(), damping: createTrack(1), nasalMix: createTrack(0), nasalZero: createTrack(), nasalPole: createTrack(), av: createTrack(0), ah: createTrack(0), af: createTrack(0), vibrato: createTrack(0), effort: createTrack(0), croak: createTrack(0), grain: createTrack(0), filterFreq: createTrack(), filterQ: createTrack(), filter2Freq: createTrack(), filter2Q: createTrack() };
   const clearTracks = Array.from({ length: CLEAR_FORMANTS }, () => ({ freq: createTrack(), gain: createTrack(), width: createTrack() }));
   /** Keys of the clear voice for one sound: a vowel from the singing table, anything else from its own formants. */
   function addClear(time, p, formants, brightness, isEnd, open, rhotic, vowel) {
@@ -95,11 +95,6 @@ export function planFrames({ phones, starts, melody, vs, tuning, seconds, intens
     const to = aspirated ? next.formants : (p.targetFormants || p.formants), tb = aspirated ? next.brightness : (p.targetBrightness !== null ? p.targetBrightness : p.brightness);
     const quick = (prev && prev.kind !== 'vowel' && prev.kind !== 'pause') || ['nasal', 'stop', 'fricative', 'fricative-soft', 'aspirate'].indexOf(p.kind) !== -1, a = s + Math.min(quick ? (prev && prev.kind === 'nasal' && p.kind === 'vowel' ? NASAL_RELEASE : QUICK_ONSET) : 0.03, span * 0.3), b = Math.max(a + 0.002, end - Math.min(0.012, span * 0.2));
     const voicedFricative = p.voiced && (p.kind === 'fricative' || p.kind === 'fricative-soft');
-    ['f1', 'f2', 'f3'].forEach((name, n) => {
-      const low = voicedFricative && n === 0, open = n === 0 ? 1 + SHOUT.firstFormant * shout : 1;
-      track[name].add(a, low ? formant(FRICATIVE_FIRST_FORMANT, 0.3) : formant(from[n] || 600, fromBrightness) * open);
-      track[name].add(b, low ? formant(FRICATIVE_FIRST_FORMANT, 0.3) : formant(to[n] || from[n] || 600, tb) * open);
-    });
     const openness = 1 + SHOUT.firstFormant * shout, shape = aspirated ? next : p;
     const vowel = p.fromVowel || (next && next.kind === 'vowel' ? next.symbol[0] : null);
     addClear(a, shape, from, fromBrightness, false, openness, rhotic, vowel);
@@ -113,7 +108,6 @@ export function planFrames({ phones, starts, melody, vs, tuning, seconds, intens
       track.nasalZero.add(a, zero * vs.formantScale); track.nasalZero.add(b, zero * vs.formantScale);
       track.nasalPole.add(a, NASAL_BRANCH.pole * vs.formantScale); track.nasalPole.add(b, NASAL_BRANCH.pole * vs.formantScale);
     }
-    track.gain3.add(a, 1 + R_EMPHASIS.thirdFormant * rhotic); track.gain3.add(b, 1 + R_EMPHASIS.thirdFormant * rhotic);
 
     const grain = p.kind === 'vowel' && !p.nasalized ? tuning.grain : 0; // vowels only: consonants and nasals stay clean
     track.grain.add(a, grain); track.grain.add(b, grain);
@@ -125,7 +119,6 @@ export function planFrames({ phones, starts, melody, vs, tuning, seconds, intens
       if (shout > 0) track.f0.add(s + d * SHOUT.crestAt, clamp(own * m[0] * lift * arch(SHOUT.crest), 60, 700));
       track.f0.add(end, clamp(finite(own * m[1] * lift * arch(SHOUT.fall) * (1 - (drop > 0 ? drop * DROP_SHARE : drop)), vs.pitch), 50, 700));
       track.effort.add(s, Math.min(1, shout)); track.effort.add(end, Math.min(1, shout));
-      track.rough.add(s, SHOUT.rough * shout); track.rough.add(end, SHOUT.rough * shout);
     }
 
     if (isContinuant(p)) { // voice with an attack and a settling tail; it runs on into a voiced neighbour
