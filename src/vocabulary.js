@@ -26,6 +26,17 @@ export const TERMS = {
   nasal: 'The nose branch of the voice: a notch and an extra low resonance that make m, n, ng and nasal vowels sound nasal. Not: nasalization, murmur.',
   spectrogram: 'Picture and table of how loud each frequency is over time, for the last analysed text; a listening aid in the playground. Not: sonogram, analyser.',
   bandLimit: 'Steep lowpass on the whole output: nothing above the speech band reaches the ear. Not: cutoff, filter.',
+  presence: 'The energy of a voice above its main formants: without it the voice sounds muffled. Not: brilliance, treble.',
+  shout: 'A held vowel before "!": higher, with a pitch arch, sharper and strained. Not: scream, yell.',
+  referenceSample: 'A free recording of a real voice, only used to compare measures with the synth; never shipped. Not: sample, asset.',
+  voiceSource: 'What the vocal folds deliver before the vowel shapes it, as measured: harmonicTilt (H1 - H2), harmonicsToNoise, jitter, shimmer. Not: excitation, timbre.',
+  timbre: 'The colour of a sound independent of its loudness; timbreDistance says how far two are apart. Not: tone, color.',
+  vowelSpan: 'A stretch of a recording where one vowel is held steadily. Not: segment, slice.',
+  grain: 'A little breath noise on vowels, as real voices have it. Not: roughness, dirt.',
+  lean: 'How far the extra fundamental of the clear male voice is taken back, so it sounds less soft. Not: body, thinness.',
+  clearVoice: 'The voice with its formants side by side and no frication noise on the vowels, instead of the cascade. Not: opera voice, singer.',
+  throat: 'The formant table of a singing voice type (tenor, alto) used by the clear voice. Not: timbre, preset.',
+  saw: 'A saw wave as the source of the clear voice instead of the glottal pulse, to compare. Not: oscillator.',
   liquid: 'The r and l sounds. Not: semivowel, approximant.',
   burst: 'The short noise puff when a stop sound (b d g, p t k) opens. Not: click, pop.',
   vibrato: 'Slow regular pitch wave on a held vowel. Not: tremolo, wobble.',
@@ -53,7 +64,7 @@ export const ACTIONS = {
   setMuted: 'setMuted',
 };
 
-/** Grunts and test sentences are written phonetically, the way the voice reads letters: "hau" not "how", "autsh" not "ouch". One letter = one sound: c, q, x and y are not used (write k, s, ks, j or i). Vowels a e i o u ä ö ü, doubled = held; two vowels glide (ai, ei, oi, au, ou ...), so "ei" is /ei/ and German "ei" is written ai, German "eu" oi. j is the y-sound of "ja". sh tsh zh dzh ts kh gh ng ny th are single sounds, each with exactly one spelling (sch, tsch, dsch, dj, tz and nj are only accepted as plain spelling and rewritten to those) (gh is the voiced back fricative, also the French r). ã õ ẽ are nasal vowels, ħ is the pharyngeal h of Arabic, rr is a trilled r. */
+/** Grunts and test sentences are written phonetically, the way the voice reads letters: "hau" not "how", "autsh" not "ouch". One letter = one sound: c, q, x and y are not used (write k, s, ks, j or i). Vowels a e i o u ä ö ü, doubled = held; two vowels glide (ai, ei, oi, au, ou ...), so "ei" is /ei/ and German "ei" is written ai, German "eu" oi. j is the y-sound of "ja". sh tsh zh dzh ts kh gh ng ny th are single sounds, each with exactly one spelling (sch, tsch, dsch, dj, tz and nj are only accepted as plain spelling and rewritten to those) (gh is the voiced back fricative, also the French r). a, e or o followed by q (before a consonant or the end) is a nasal vowel, any other q is the pharyngeal h of Arabic (the voice itself uses the symbols ã õ ẽ ħ; only these typeable spellings are written), rr is a trilled r. */
 
 /**
  * One sentence in five languages for the languages panel: `text` is what a reader sees (native writing), `phonetic` is what the voice is given,
@@ -63,12 +74,16 @@ export const LANGUAGES = [
   { key: 'en', name: 'English', text: 'Hello, how are you?', phonetic: 'helou, hau aar juu?', direction: 'ltr' },
   { key: 'de', name: 'Deutsch', text: "Hallo, wie geht's dir?", phonetic: 'halo, vii geets diia?', direction: 'ltr' },
   { key: 'es', name: 'Español', text: 'Hola, ¿cómo estás?', phonetic: 'ola, komo estaas?', direction: 'ltr' },
-  { key: 'fr', name: 'Français', text: 'Bonjour, comment ça va ?', phonetic: 'bõzhuugh, komã sa va?', direction: 'ltr' },
-  { key: 'ar', name: 'العربية', text: 'مرحبا، كيف حالك؟', phonetic: 'marrħaba, kiif ħaalak?', direction: 'rtl' },
+  { key: 'fr', name: 'Français', text: 'Bonjour, comment ça va ?', phonetic: 'boqzhuugh, komaq sa va?', direction: 'ltr' },
+  { key: 'ar', name: 'العربية', text: 'مرحبا، كيف حالك؟', phonetic: 'marrqaba, kiif qaalak?', direction: 'rtl' },
 ];
 
 /** The sliders of the playground, in one panel. `tuning` knobs set voice.tuning[key] (0 = effect off, default 1); the others are arguments of say. label = i18n key. */
 export const KNOBS = [
+  { key: 'clear', label: 'knobs.clear', min: 0, max: 1, step: 1, value: 1, tuning: true },
+  { key: 'saw', label: 'knobs.saw', min: 0, max: 1, step: 1, value: 0, tuning: true },
+  { key: 'grain', label: 'knobs.grain', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
+  { key: 'lean', label: 'knobs.lean', min: 0, max: 1.5, step: 0.1, value: 1, tuning: true },
   { key: 'intensity', label: 'voice.intensity', min: 0.5, max: 1.3, step: 0.05, value: 1, tuning: false },
   { key: 'pitchScale', label: 'voice.pitchScale', min: 0.7, max: 1.4, step: 0.01, value: 1, tuning: false },
   { key: 'melody', label: 'knobs.melody', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
@@ -82,6 +97,8 @@ export const KNOBS = [
   { key: 'nasal', label: 'knobs.nasal', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
   { key: 'band', label: 'knobs.band', min: 0, max: 1, step: 1, value: 1, tuning: true },
   { key: 'hiss', label: 'knobs.hiss', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
+  { key: 'presence', label: 'knobs.presence', min: 0, max: 2, step: 0.1, value: 1, tuning: true },
+  { key: 'shout', label: 'knobs.shout', min: 0, max: 1.5, step: 0.1, value: 1, tuning: true },
 ];
 
 /** The 12 ready-made grunts shown as buttons in the playground. */
@@ -101,7 +118,7 @@ export const TEST_CONSONANTS = ['aarg!', 'aaarg!', 'ag ig ug', 'mor.', 'pliiz no
 export const TEST_QUALITY = ['aa ee ii oo uu', 'mama mimi mumu', 'hoo hoo hoo!', 'haa, sshh, hooo', 'oo noo, hau ar ju?'];
 
 /** Test texts for the nasal section: m n ng between vowels, nasal vowels, words with several nasals. */
-export const TEST_NASALS = ['mamama nanana', 'maa naa ngaa', 'mim nin num', 'bõ mã', 'mama mimi mumu', 'nain nain, namen manen'];
+export const TEST_NASALS = ['mamama nanana', 'maa naa ngaa', 'mim nin num', 'boq maq', 'mama mimi mumu', 'nain nain, namen manen'];
 
 /** Texts for the spectrogram section: one consonant between two long vowels, so its spectrum can be read on its own. */
 export const TEST_SPECTROGRAM = ['aasaa', 'aashaa', 'aaraa', 'aamaa', 'aanaa', 'aafaa', 'aatsaa', 'aakaa'];
@@ -110,6 +127,19 @@ export const TEST_SPECTROGRAM = ['aasaa', 'aashaa', 'aaraa', 'aamaa', 'aanaa', '
 export const TEST_BAND = ['aasaa', 'aashaa', 'aafaa', 'aatsaa', 'sss shh ff', 'hap! hap? hap.'];
 
 export const TEST_UMLAUTS = ['ii üü uu', 'ee ää aa', 'oo öö uu', 'müde', 'shöön', 'bääre', 'hüüte', 'häuzer'];
+
+/** Texts for the shout section: held vowels as a shout, next to the same as a statement; game words. */
+export const TEST_SHOUT = ['aaaa!', 'aaaa.', 'jaaaa!', 'nooooo!', 'huraaa!', 'wiiiii!', 'maama!', 'goo!'];
+
+/** Texts for the clear voice section: held vowels, glides, words. */
+export const TEST_CLEAR = ['aaaa', 'eeee', 'iiii', 'oooo', 'uuuu', 'aaeeiioouu', 'aaaa!', 'mamaa', 'halooo', 'mama nana', 'lala rara', 'wawa jaja', 'aazaa aavaa', 'baba dada gaga'];
+
+/** Texts for the texture section: held vowels and words, to compare with the grain and lean controls on and off. */
+export const TEST_TEXTURE = ['aaaa', 'oooo', 'uuuu', 'aaaa!', 'mama', 'halooo', 'hoo hoo hoo!'];
+
+/** Everyday test words for the playground, in phonetic spelling. */
+export const TEST_WORDS = ['rats fats', 'kuul!', 'paarti! paarti? paarti.', 'ha! ha! ha! ha! ha!', 'sori', 'salaami', 'minimum', 'mom',
+  'juhuu!', 'ups!', 'okei', 'tshüs', 'dangke', 'banaane', 'shokolaade', 'krokodail', 'pitsa', 'wau wau!'];
 
 /** Allowed values of gender. */
 export const GENDERS = ['male', 'female'];
@@ -135,9 +165,20 @@ export const TERMS_DE = {
   breathiness: 'Hauchigkeit',
   tractSize: 'Vokaltrakt-Größe',
   hiss: 'Zischen',
+  grain: 'Körnung',
+  lean: 'Schlankheit',
   nasal: 'Nasenklang',
   spectrogram: 'Spektrogramm',
   bandLimit: 'Bandbegrenzung',
+  presence: 'Präsenz',
+  shout: 'Schrei',
+  referenceSample: 'Vergleichsaufnahme',
+  voiceSource: 'What the vocal folds deliver before the vowel shapes it, as measured: harmonicTilt (H1 - H2), harmonicsToNoise, jitter, shimmer. Not: excitation, timbre.',
+  timbre: 'The colour of a sound independent of its loudness; timbreDistance says how far two are apart. Not: tone, color.',
+  vowelSpan: 'A stretch of a recording where one vowel is held steadily. Not: segment, slice.',
+  clearVoice: 'Klare Stimme',
+  throat: 'Kehle',
+  saw: 'Sägezahn',
   liquid: 'Fließlaut',
   burst: 'Knall',
   vibrato: 'Vibrato',

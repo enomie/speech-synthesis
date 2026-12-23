@@ -3,8 +3,9 @@
 import { computeSpectrogram, summarizePhones, BAND_EDGES } from './spectrogram.js';
 
 const SAMPLE_RATE = 44100;
-const MAX_FREQUENCY = 8000; // Hz shown at the top of the picture
+const MAX_FREQUENCY = 10000; // Hz shown at the top of the picture
 const DYNAMIC_RANGE = 70; // dB below the loudest spot that are still drawn
+const COLUMN_WIDTH = 2; // screen pixels per column: the picture keeps its size and scrolls, it is not squeezed
 const AXIS_STEP = 2000; // Hz between frequency labels
 
 function seededRandom() { let seed = 11; return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; } // same text, same picture
@@ -17,7 +18,7 @@ function heat(v) {
 
 export function drawSpectrogram(canvas, spectrogram, rows) {
   const { columns, binHz, columnSeconds, peak } = spectrogram, rowsHigh = Math.floor(MAX_FREQUENCY / binHz), context = canvas.getContext('2d');
-  canvas.width = Math.max(1, columns.length); canvas.height = rowsHigh;
+  canvas.width = Math.max(1, columns.length); canvas.height = rowsHigh; canvas.style.width = `${canvas.width * COLUMN_WIDTH}px`;
   const image = context.createImageData(canvas.width, canvas.height);
   columns.forEach((power, x) => {
     for (let k = 0; k < rowsHigh; k++) {
@@ -57,7 +58,6 @@ export function createSpectrogramPanel({ render, root = document }) {
     return result;
   }
   const panel = { analyze, last: null };
-  $('spectrogram-run').addEventListener('click', () => analyze($('text').value));
   globalThis.spectrogramPanel = panel;
   return panel;
 }

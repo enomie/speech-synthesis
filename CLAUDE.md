@@ -34,6 +34,9 @@ Full guidelines: https://github.com/enomie/General-Project-Guidelines (README.md
 
 ## Project-specific (fill in)
 - Purpose: standalone workbench for the phonetic grunt voice (Web Audio, no samples).
+- **Goal: sounds and grunts for children's games.** Priorities: a characterful, clear grunt over perfect speech.
+- **Requirements:** fast to synthesise (no audible delay, weak devices count), buffered (render once, replay from a cache; preload a game's set), modular and extensible (a new sound or effect is added in one place, the synth core stays pure and usable without the playground).
+- Judge changes against real voices: `scripts/fetch-samples.mjs` (free recordings, git-ignored) and `scripts/compare-spectrogram.mjs`.
 - Entry points: `index.html`, `src/main.js`, `src/engine/voice.js`
 - Dev port: see dev config
 - **Phonetic spelling.** Grunts, phrases and test sentences are written the way the voice reads letters, not in English or German spelling ("how" is written as it sounds). Rules and examples: the comment above `GRUNT_BUTTONS` in `src/vocabulary.js`. Plain spelling still works as input, but is only a convenience: it goes through the word rewrites in `src/engine/voice-data.js`.

@@ -1,7 +1,19 @@
 :root { color-scheme: dark; font-family: system-ui, sans-serif; }
 body { margin: 0; background: #181a1f; color: #e6e8ee; }
-main { max-width: 36rem; margin: 0 auto; padding: 1rem; display: grid; gap: 1rem; }
-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+main { height: 100vh; box-sizing: border-box; max-width: 90rem; margin: 0 auto; padding: 1rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 1rem; }
+header { grid-column: 1 / -1; }
+.settings, .sounds { overflow-y: auto; min-height: 0; }
+.settings { display: flex; flex-direction: column; gap: 1rem; }
+.settings > * { flex-shrink: 0; }
+.sounds, details { border: 1px solid #343842; border-radius: 8px; padding: 1rem; }
+.sounds section { border: 0; border-top: 1px solid #2a2d35; border-radius: 0; padding: .8rem 0; gap: .4rem; }
+h3 { font-size: .9rem; margin: 0; }
+summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 50rem) {
+  main { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .settings, .sounds { overflow-y: visible; }
+}
+header { flex-wrap: wrap; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 h1 { font-size: 1.2rem; margin: 0; }
 h2 { font-size: 1rem; margin: 0 0 .5rem; }
 section { display: grid; gap: .6rem; padding: 1rem; border: 1px solid #343842; border-radius: 8px; }
@@ -18,14 +30,13 @@ code { word-break: break-all; }
 .language .native { font-size: 1.05rem; }
 .language code { grid-column: 2; color: #b4b9c6; font-size: .85rem; }
 .language button { grid-row: 1 / span 2; grid-column: 3; }
-.spectrogram { width: 100%; height: 14rem; image-rendering: pixelated; background: #000; border-radius: 4px; }
+.spectrogram { display: block; height: 14rem; image-rendering: pixelated; background: #000; border-radius: 4px; }
 .table-scroll { overflow-x: auto; }
 table { border-collapse: collapse; font-size: .8rem; width: 100%; }
 th, td { padding: .2rem .4rem; text-align: right; border-bottom: 1px solid #2a2d35; white-space: nowrap; }
 th:first-child, td:first-child { text-align: left; }
-.list { display: grid; gap: .4rem; }
 .hint { margin: 0; color: #b4b9c6; font-size: .9rem; }
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .4rem; } /* equal columns, so the sound buttons line up */
 dt { font-weight: 600; margin-top: .4rem; }
 dd { margin: 0; color: #b4b9c6; font-size: .9rem; line-height: 1.4; }
 dl { margin: 0; }

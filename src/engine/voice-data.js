@@ -6,6 +6,8 @@ export const LETTER_CLASS = 'a-zäöüãõẽħ';
 export const LETTER_PATTERN = new RegExp('[' + LETTER_CLASS + ']');
 export const VOWEL_PATTERN = /[aeiouäöüãõẽ]/;
 /** Characters kept as typed: they are sounds of their own, not spelled out and not stripped like other accents. */
+/** Typeable spellings of the special sounds (letters a-z and umlauts only): q is the pharyngeal h; a, e or o plus q before a consonant or the end is the nasal vowel. Applied to the text before the word rewrites; "qu" stays plain spelling. */
+export const TYPEABLE_SOUNDS = [[/([aeo])q(?![aeiouäöü])/g, (m, v) => ({ a: "ã", e: "ẽ", o: "õ" })[v]], [/q(?!u)/g, "ħ"]];
 export const KEEP_PATTERN = /[äöüãõẽħ]/;
 
 export const WORD_OVERRIDES = {
@@ -323,7 +325,22 @@ pf: { kind: "fricative", voiced: false, duration: 0.11, formants: [760, 1600, 27
 rr: { kind: "liquid", voiced: true, duration: 0.2, formants: [380, 1250, 1750], noise: 0, brightness: 0.54 },
 sh: { kind: "fricative", voiced: false, duration: 0.13, formants: [760, 1700, 2700], noise: 0.14, brightness: 0.48 },
 th: { kind: "fricative", voiced: false, duration: 0.09, formants: [840, 1850, 2800], noise: 0.1, brightness: 0.62 },
-ts: { kind: "fricative", voiced: false, duration: 0.09, formants: [1100, 2400, 3500], noise: 0.13, brightness: 0.76 },
+ts: { kind: "fricative", voiced: false, duration: 0.17, formants: [1100, 2400, 3500], noise: 0.13, brightness: 0.76 },
 tsh: { kind: "fricative", voiced: false, duration: 0.13, formants: [840, 1850, 2850], noise: 0.14, brightness: 0.54 },
 zh: { kind: "fricative", voiced: true, duration: 0.12, formants: [760, 1750, 2800], noise: 0.075, brightness: 0.56 }
 };
+
+/** Five resonances of sung voices per vowel: [Hz, dB, width in Hz] (published singing tables, as used in the beat-studio singers). The clear voice plays them side by side. */
+const throat = (hz, db, width) => Object.fromEntries(['a', 'e', 'i', 'o', 'u'].map((vowel, v) => [vowel, hz[v].map((f, n) => [f, db[v][n], width[v][n]])]));
+export const THROATS = {
+  tenor: throat(
+    [[650, 1080, 2650, 2900, 3250], [400, 1700, 2600, 3200, 3580], [290, 1870, 2800, 3250, 3540], [400, 800, 2600, 2800, 3000], [350, 600, 2700, 2900, 3300]],
+    [[0, -6, -7, -8, -22], [0, -14, -12, -14, -20], [0, -15, -18, -20, -30], [0, -10, -12, -12, -26], [0, -20, -17, -14, -26]],
+    [[80, 90, 120, 130, 140], [70, 80, 100, 120, 120], [40, 90, 100, 120, 120], [40, 80, 100, 120, 120], [40, 60, 100, 120, 120]]),
+  alto: throat(
+    [[800, 1150, 2800, 3500, 4950], [400, 1600, 2700, 3300, 4950], [350, 1700, 2700, 3700, 4950], [450, 800, 2830, 3500, 4950], [325, 700, 2530, 3500, 4950]],
+    [[0, -4, -20, -36, -60], [0, -24, -30, -35, -60], [0, -20, -30, -36, -60], [0, -9, -16, -28, -55], [0, -12, -30, -40, -64]],
+    [[80, 90, 120, 130, 140], [60, 80, 120, 150, 200], [50, 100, 120, 150, 200], [70, 80, 100, 130, 135], [50, 60, 170, 180, 200]]),
+};
+/** Vowels without a table row of their own lie between two that have one. */
+export const THROAT_MIXES = { ä: ['a', 'e'], ö: ['e', 'o'], ü: ['i', 'u'], ã: ['a', 'a'], õ: ['o', 'o'], ẽ: ['e', 'e'] };

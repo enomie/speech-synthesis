@@ -1,8 +1,14 @@
 src/
 ├── analysis/
+│   ├── features.js
+│   ├── features.test.js
+│   ├── source-measures.js
+│   ├── source-measures.test.js
 │   ├── spectrogram-panel.js
 │   ├── spectrogram.js
-│   └── spectrogram.test.js
+│   ├── spectrogram.test.js
+│   ├── timbre.js
+│   └── timbre.test.js
 ├── engine/
 │   ├── audio-host.js
 │   ├── synth-core.js

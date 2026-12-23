@@ -10,12 +10,12 @@
   <main>
     <header>
       <h1 data-i18n="app.title"></h1>
+      <button id="start" data-i18n="app.start"></button>
       <label><span data-i18n="language.label"></span>
         <select id="language"><option value="en">English</option><option value="de">Deutsch</option></select>
       </label>
     </header>
-    <button id="start" data-i18n="app.start"></button>
-
+    <div class="settings">
     <section>
       <h2 data-i18n="voice.title"></h2>
       <label><span data-i18n="voice.text"></span> <input id="text" value="autsch!"></label>
@@ -25,83 +25,25 @@
       <button id="say" data-i18n="voice.say"></button>
       <p><span data-i18n="voice.phones"></span>: <code id="phones"></code></p>
     </section>
-
-    <section>
-      <h2 data-i18n="spectrogram.title"></h2>
-      <p class="hint" data-i18n="spectrogram.hint"></p>
-      <div id="spectrogram-tests" class="grid"></div>
-      <button id="spectrogram-run" data-i18n="spectrogram.run"></button>
-      <p><span data-i18n="spectrogram.of"></span>: <code id="spectrogram-text"></code></p>
-      <canvas id="spectrogram-canvas" class="spectrogram"></canvas>
-      <div class="table-scroll"><table id="spectrogram-table">
-        <thead><tr><th data-i18n="spectrogram.sound"></th><th data-i18n="spectrogram.start"></th><th data-i18n="spectrogram.end"></th><th data-i18n="spectrogram.level"></th><th data-i18n="spectrogram.centroid"></th><th data-i18n="spectrogram.peak"></th><th data-i18n="spectrogram.bands"></th></tr></thead>
-        <tbody id="spectrogram-rows"></tbody>
-      </table></div>
-      <pre id="spectrogram-json" hidden></pre>
-    </section>
-
     <section>
       <h2 data-i18n="knobs.title"></h2>
       <p class="hint" data-i18n="knobs.hint"></p>
       <div id="knobs" class="knobs"></div>
       <div class="buttons"><button id="knobs-plain" data-i18n="knobs.plain"></button><button id="knobs-reset" data-i18n="knobs.reset"></button></div>
     </section>
-
     <section>
-      <h2 data-i18n="languages.title"></h2>
-      <p class="hint" data-i18n="languages.hint"></p>
-      <div id="languages" class="languages"></div>
+      <h2 data-i18n="spectrogram.title"></h2>
+      <p class="hint" data-i18n="spectrogram.hint"></p>
+      <p><span data-i18n="spectrogram.of"></span>: <code id="spectrogram-text"></code></p>
+      <div class="table-scroll"><canvas id="spectrogram-canvas" class="spectrogram"></canvas></div>
+      <div class="table-scroll"><table id="spectrogram-table">
+        <thead><tr><th data-i18n="spectrogram.sound"></th><th data-i18n="spectrogram.start"></th><th data-i18n="spectrogram.end"></th><th data-i18n="spectrogram.level"></th><th data-i18n="spectrogram.centroid"></th><th data-i18n="spectrogram.peak"></th><th data-i18n="spectrogram.bands"></th></tr></thead>
+        <tbody id="spectrogram-rows"></tbody>
+      </table></div>
+      <pre id="spectrogram-json" hidden></pre>
     </section>
-
-    <section>
-      <h2 data-i18n="grunts.title"></h2>
-      <div id="grunts" class="grid"></div>
-    </section>
-
-    <section>
-      <h2 data-i18n="melody.title"></h2>
-      <p class="hint" data-i18n="melody.hint"></p>
-      <div id="sentences" class="list"></div>
-    </section>
-
-    <section>
-      <h2 data-i18n="quality.title"></h2>
-      <p class="hint" data-i18n="quality.hint"></p>
-      <div id="quality" class="list"></div>
-    </section>
-
-    <section>
-      <h2 data-i18n="consonants.title"></h2>
-      <p class="hint" data-i18n="consonants.hint"></p>
-      <div id="consonants" class="list"></div>
-    </section>
-
-    <section>
-      <h2 data-i18n="nasals.title"></h2>
-      <p class="hint" data-i18n="nasals.hint"></p>
-      <div id="nasals" class="list"></div>
-    </section>
-
-    <section>
-      <h2 data-i18n="band.title"></h2>
-      <p class="hint" data-i18n="band.hint"></p>
-      <div id="band" class="list"></div>
-    </section>
-
-    <section>
-      <h2 data-i18n="spelling.title"></h2>
-      <p class="hint" data-i18n="spelling.hint"></p>
-      <div id="spelling" class="list"></div>
-    </section>
-
-    <section>
-      <h2 data-i18n="umlauts.title"></h2>
-      <p class="hint" data-i18n="umlauts.hint"></p>
-      <div id="umlauts" class="list"></div>
-    </section>
-
-    <section>
-      <h2 data-i18n="features.title"></h2>
+    <details>
+      <summary data-i18n="features.title"></summary>
       <dl>
         <dt data-i18n="features.punct.title"></dt><dd data-i18n="features.punct.text"></dd>
         <dt data-i18n="features.stretch.title"></dt><dd data-i18n="features.stretch.text"></dd>
@@ -114,13 +56,88 @@
         <dt data-i18n="features.consonants.title"></dt><dd data-i18n="features.consonants.text"></dd>
         <dt data-i18n="features.nasals.title"></dt><dd data-i18n="features.nasals.text"></dd>
         <dt data-i18n="features.band.title"></dt><dd data-i18n="features.band.text"></dd>
+        <dt data-i18n="features.clear.title"></dt><dd data-i18n="features.clear.text"></dd>
+        <dt data-i18n="features.texture.title"></dt><dd data-i18n="features.texture.text"></dd>
+        <dt data-i18n="features.shout.title"></dt><dd data-i18n="features.shout.text"></dd>
         <dt data-i18n="features.spelling.title"></dt><dd data-i18n="features.spelling.text"></dd>
         <dt data-i18n="features.umlaut.title"></dt><dd data-i18n="features.umlaut.text"></dd>
         <dt data-i18n="features.voice.title"></dt><dd data-i18n="features.voice.text"></dd>
         <dt data-i18n="features.spectrogram.title"></dt><dd data-i18n="features.spectrogram.text"></dd>
         <dt data-i18n="features.nosample.title"></dt><dd data-i18n="features.nosample.text"></dd>
       </dl>
-    </section>
+    </details>
+    </div>
+
+    <aside class="sounds">
+      <h2 data-i18n="sounds.title"></h2>
+      <section>
+        <h3 data-i18n="grunts.title"></h3>
+        <div id="grunts" class="grid"></div>
+      </section>
+      <section>
+        <h3 data-i18n="words.title"></h3>
+        <div id="words" class="grid"></div>
+      </section>
+      <section>
+        <h3 data-i18n="clear.title"></h3>
+        <p class="hint" data-i18n="clear.hint"></p>
+        <div id="clear" class="grid"></div>
+      </section>
+      <section>
+        <h3 data-i18n="texture.title"></h3>
+        <p class="hint" data-i18n="texture.hint"></p>
+        <div id="texture" class="grid"></div>
+      </section>
+      <section>
+        <h3 data-i18n="quality.title"></h3>
+        <p class="hint" data-i18n="quality.hint"></p>
+        <div id="quality" class="grid"></div>
+      </section>
+      <section>
+        <h3 data-i18n="melody.title"></h3>
+        <p class="hint" data-i18n="melody.hint"></p>
+        <div id="sentences" class="grid"></div>
+      </section>
+      <section>
+        <h3 data-i18n="shout.title"></h3>
+        <p class="hint" data-i18n="shout.hint"></p>
+        <div id="shout" class="grid"></div>
+      </section>
+      <section>
+        <h3 data-i18n="consonants.title"></h3>
+        <p class="hint" data-i18n="consonants.hint"></p>
+        <div id="consonants" class="grid"></div>
+      </section>
+      <section>
+        <h3 data-i18n="nasals.title"></h3>
+        <p class="hint" data-i18n="nasals.hint"></p>
+        <div id="nasals" class="grid"></div>
+      </section>
+      <section>
+        <h3 data-i18n="umlauts.title"></h3>
+        <p class="hint" data-i18n="umlauts.hint"></p>
+        <div id="umlauts" class="grid"></div>
+      </section>
+      <section>
+        <h3 data-i18n="spelling.title"></h3>
+        <p class="hint" data-i18n="spelling.hint"></p>
+        <div id="spelling" class="grid"></div>
+      </section>
+      <section>
+        <h3 data-i18n="band.title"></h3>
+        <p class="hint" data-i18n="band.hint"></p>
+        <div id="band" class="grid"></div>
+      </section>
+      <section>
+        <h3 data-i18n="spectrogram.title"></h3>
+        <div id="spectrogram-tests" class="grid"></div>
+      </section>
+      <section>
+        <h3 data-i18n="languages.title"></h3>
+        <p class="hint" data-i18n="languages.hint"></p>
+        <div id="languages" class="languages"></div>
+      </section>
+    </aside>
   </main>
   <script type="module" src="./src/main.js"></script>
 </body>

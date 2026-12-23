@@ -1,3 +1,4 @@
+import { computeSpectrogram, summarizeSpan, summarizePhones } from '../analysis/spectrogram.js';
 import { describe, it, expect } from 'vitest';
 import { createVoice, reverbMix, declination, formantScale } from './voice.js';
 import { renderFrames, createFrames, glottalPulse, FRAME_SECONDS } from './synth-core.js';
@@ -270,7 +271,7 @@ describe('languages', () => {
   it('has five languages with unique keys and a phonetic spelling that follows the letter rules', () => {
     expect(LANGUAGES.map((l) => l.key)).toEqual(['en', 'de', 'es', 'fr', 'ar']);
     for (const language of LANGUAGES) {
-      expect(language.phonetic).not.toMatch(/[cqxy]/);
+      expect(language.phonetic).not.toMatch(/[cxy]/);
       expect(voice.phones(language.phonetic).some((p) => p.kind !== 'pause')).toBe(true);
     }
   });
@@ -387,5 +388,171 @@ describe('m and n differ', () => {
     };
     expect(f2At('aamaa', -0.03)).toBeLessThan(f2At('aanaa', -0.03) - 300);
     expect(f2At('aamaa', 0.01)).toBeLessThan(f2At('aanaa', 0.01));
+  });
+});
+
+describe('typeable spellings of special sounds', () => {
+  const symbols = (t) => voice.phones(t).filter((p) => p.kind !== 'pause').map((p) => p.symbol);
+  it('reads q as the pharyngeal h and vowel plus q as a nasal vowel', () => {
+    expect(symbols('qaa')).toEqual(['ħ', 'a']);
+    expect(symbols('boq')).toEqual(['b', 'õ']);
+    expect(symbols('maq')).toEqual(['m', 'ã']);
+    expect(symbols('kwik')).toEqual(symbols('quik'));
+  });
+});
+
+describe('presence and shout', () => {
+  const RATE = 44100;
+  const render = (text, tuning) => {
+    const v = createVoice({});
+    Object.assign(v.tuning, { clear: 0 }, tuning);
+    let seed = 7;
+    return v.render(text, 'male', 1, 1, RATE, () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; });
+  };
+  const highBand = (r) => {
+    const s = summarizeSpan(computeSpectrogram(r.samples, RATE), 0, r.seconds);
+    return s.bands.find((b) => b.from === 4000).db - s.level;
+  };
+  const topPitch = (r) => Math.max(...r.frames.f0);
+
+  it('keeps energy above the formants, and none extra with presence 0', () => {
+    expect(highBand(render('aaaa', {}))).toBeGreaterThan(highBand(render('aaaa', { presence: 0 })) + 20);
+  });
+  it('shouts a held vowel before "!", higher and strained', () => {
+    const shouted = render('aaaa!', {}), plain = render('aaaa!', { shout: 0 });
+    expect(topPitch(shouted)).toBeGreaterThan(topPitch(plain) * 1.4);
+    expect(Math.max(...shouted.frames.rough)).toBeGreaterThan(0);
+    expect(Math.max(...plain.frames.rough)).toBe(0);
+  });
+  it('does not let a shouted vowel croak in the clear voice', () => {
+    const { frames } = render('nooo!', {});
+    const run = () => { let seed = 1; return renderFrames(frames, 22050, { clear: 1, random: () => (seed = seed * 16807 % 2147483647) / 2147483647 }); };
+    const strained = run();
+    frames.rough.fill(0);
+    expect(strained).toEqual(run());
+  });
+  it('does not shout a statement or a short vowel', () => {
+    expect(Math.max(...render('aaaa.', {}).frames.rough)).toBe(0);
+    expect(Math.max(...render('ak!', {}).frames.rough)).toBe(0);
+  });
+});
+
+describe('clear voice', () => {
+  const RATE = 44100;
+  const render = (text, tuning) => {
+    const v = createVoice({});
+    Object.assign(v.tuning, tuning);
+    let seed = 7;
+    return v.render(text, 'female', 1, 1, RATE, () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; });
+  };
+  const lowBand = (r) => {
+    const s = summarizeSpan(computeSpectrogram(r.samples, RATE), 0, r.seconds);
+    return s.bands[0].db - s.level;
+  };
+
+  it('keeps more of the fundamental than the cascade and puts no breath noise on a vowel', () => {
+    const clear = render('aaaa!', {}), old = render('aaaa!', { clear: 0 });
+    expect(lowBand(clear)).toBeGreaterThan(lowBand(old) + 3);
+    expect(Math.max(...clear.frames.ah)).toBe(0);
+  });
+  it('glides between the two rows of a diphthong', () => {
+    const f2 = render('ai', {}).frames.clearFreq[1];
+    expect(Math.max(...f2)).toBeGreaterThan(f2[0] + 300);
+  });
+  it('renders every source without blowing up', () => {
+    for (const tuning of [{}, { saw: 1 }]) {
+      const { samples } = render('halo mama, iii!', tuning);
+      expect(samples.every((x) => Number.isFinite(x) && Math.abs(x) <= 1)).toBe(true);
+    }
+  });
+});
+
+describe('consonants of the clear voice', () => {
+  const RATE = 44100;
+  const render = (text) => {
+    let seed = 11;
+    return createVoice({}).render(text, 'male', 1, 1, RATE, () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; });
+  };
+  const consonant = (text) => {
+    const r = render(text);
+    return summarizePhones(computeSpectrogram(r.samples, RATE, { size: 1024, hop: 110 }), r.phones, r.starts)[1];
+  };
+  const bandAt = (summary, from) => summary.bands.find((b) => b.from === from).db - summary.level;
+
+  it('keeps the highs out of a nasal', () => {
+    for (const text of ['aamaa', 'aanaa']) expect(bandAt(consonant(text), 2000)).toBeLessThan(-22);
+  });
+  it('has no click at a nasal', () => {
+    const { samples } = render('aamaa');
+    let jump = 0;
+    for (let i = 1; i < samples.length; i++) jump = Math.max(jump, Math.abs(samples[i] - samples[i - 1]));
+    expect(jump).toBeLessThan(0.18);
+  });
+  it('keeps the first resonance of a voiced fricative low', () => {
+    const { frames, starts, phones } = render('aazaa');
+    const middle = Math.round((starts[1] + phones[1].duration / 2) / 0.005);
+    expect(frames.clearFreq[0][middle]).toBeLessThan(450);
+  });
+});
+
+describe('voice texture', () => {
+  const render = (text, gender, tuning) => {
+    const v = createVoice({});
+    Object.assign(v.tuning, tuning);
+    let seed = 11;
+    return v.render(text, gender, 1, 1, 44100, () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  };
+  it('puts grain on vowels only, not on consonants or nasals', () => {
+    const { frames, phones, starts } = render('mama', 'male', {});
+    const middle = (i) => Math.round((starts[i] + phones[i].duration / 2) / 0.005);
+    expect(frames.grain[middle(0)]).toBe(0);
+    expect(frames.grain[middle(1)]).toBeGreaterThan(0.5);
+  });
+  it('changes the sound, and only the male voice for lean', () => {
+    expect(render('aaaa', 'male', { grain: 0 }).samples).not.toEqual(render('aaaa', 'male', {}).samples);
+    expect(render('aaaa', 'male', { lean: 0 }).samples).not.toEqual(render('aaaa', 'male', {}).samples);
+    expect(render('aaaa', 'female', { lean: 0 }).samples).toEqual(render('aaaa', 'female', {}).samples);
+  });
+});
+
+describe('r of the clear voice', () => {
+  const plan = (text) => {
+    const r = createVoice({}).render(text, 'male', 1, 1, 44100, () => 0.5), i = r.phones.findIndex((p) => p.symbol === 'r');
+    const from = Math.ceil(r.starts[i] / 0.005), to = Math.floor((r.starts[i] + r.phones[i].duration * 0.9) / 0.005);
+    return Array.from(r.frames.clearFreq[0].subarray(from, to));
+  };
+  const vowelF1 = createVoice({}).render('aaa', 'male', 1, 1, 44100, () => 0.5).frames.clearFreq[0][20];
+  it('does not sweep its first formant up and down after a vowel (that quacks)', () => {
+    const f1 = plan('ara');
+    expect(Math.max(...f1)).toBeLessThan(vowelF1 * 1.05);
+    expect(Math.min(...f1)).toBeGreaterThan(vowelF1 * 0.7);
+  });
+  it('keeps the mouth half open before a vowel', () => {
+    expect(Math.min(...plan('ra'))).toBeGreaterThan(vowelF1 * 0.7);
+  });
+});
+
+describe('tz (affricate)', () => {
+  it('has an audible stop before a hiss that swells and is long enough, not a click like a hi-hat', () => {
+    const r = createVoice({}).render('atsa', 'male', 1, 1, 44100, () => 0.5), i = r.phones.findIndex((p) => p.symbol === 'ts');
+    const from = Math.round(r.starts[i] / 0.005), af = Array.from(r.frames.af.subarray(from, from + 50));
+    const onset = af.findIndex((v) => v > 0.01), top = Math.max(...af), full = af.findIndex((v) => v > top * 0.9), end = af.findIndex((v, k) => k > full && v < 0.01);
+    expect(onset * 0.005).toBeGreaterThanOrEqual(0.04);
+    expect((full - onset) * 0.005).toBeGreaterThanOrEqual(0.015);
+    expect((end - onset) * 0.005).toBeGreaterThanOrEqual(0.09);
+  });
+});
+
+describe('k between vowels', () => {
+  it('is well below the vowel, not a loud noise hit like a snare drum, but still there', () => {
+    for (const gender of ['male', 'female']) {
+      let seed = 11;
+      const r = createVoice({}).render('aakaa', gender, 1, 1, 44100, () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+      const rms = (from, to) => Math.sqrt(r.samples.subarray(Math.round(from * 44100), Math.round(to * 44100)).reduce((s, v) => s + v * v, 0) / Math.round((to - from) * 44100));
+      const release = r.frames.events[0].time, loudest = Math.max(...[0, 0.01, 0.02, 0.03].map((t) => rms(release + t, release + t + 0.01)));
+      const below = 20 * Math.log10(loudest / rms(r.starts[0] + 0.1, r.starts[0] + 0.2));
+      expect(below, gender).toBeLessThan(-14);
+      expect(below, gender).toBeGreaterThan(-30);
+    }
   });
 });

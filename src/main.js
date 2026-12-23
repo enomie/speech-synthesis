@@ -3,7 +3,7 @@ import { createAudioHost } from './engine/audio-host.js';
 import { createVoice } from './engine/voice.js';
 import { createSpectrogramPanel } from './analysis/spectrogram-panel.js';
 import { applyTranslations } from './i18n.js';
-import { KNOBS, LANGUAGES, GRUNT_BUTTONS, TEST_SENTENCES, TEST_CONSONANTS, TEST_QUALITY, TEST_SPELLING, TEST_UMLAUTS, TEST_NASALS, TEST_SPECTROGRAM, TEST_BAND } from './vocabulary.js';
+import { KNOBS, LANGUAGES, GRUNT_BUTTONS, TEST_SENTENCES, TEST_CONSONANTS, TEST_QUALITY, TEST_SPELLING, TEST_UMLAUTS, TEST_NASALS, TEST_SPECTROGRAM, TEST_BAND, TEST_SHOUT, TEST_CLEAR, TEST_TEXTURE, TEST_WORDS } from './vocabulary.js';
 
 const host = createAudioHost();
 const voice = createVoice(host);
@@ -30,7 +30,7 @@ for (const text of GRUNT_BUTTONS) {
   button.addEventListener('click', () => { $('text').value = text; sayText(); });
   $('grunts').append(button);
 }
-for (const [list, container] of [[TEST_SENTENCES, 'sentences'], [TEST_QUALITY, 'quality'], [TEST_CONSONANTS, 'consonants'], [TEST_SPELLING, 'spelling'], [TEST_UMLAUTS, 'umlauts'], [TEST_NASALS, 'nasals'], [TEST_SPECTROGRAM, 'spectrogram-tests'], [TEST_BAND, 'band']]) {
+for (const [list, container] of [[TEST_SENTENCES, 'sentences'], [TEST_QUALITY, 'quality'], [TEST_CONSONANTS, 'consonants'], [TEST_SPELLING, 'spelling'], [TEST_UMLAUTS, 'umlauts'], [TEST_NASALS, 'nasals'], [TEST_SPECTROGRAM, 'spectrogram-tests'], [TEST_BAND, 'band'], [TEST_SHOUT, 'shout'], [TEST_CLEAR, 'clear'], [TEST_TEXTURE, 'texture'], [TEST_WORDS, 'words']]) {
   for (const text of list) {
     const button = document.createElement('button');
     button.textContent = text;

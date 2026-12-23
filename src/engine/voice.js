@@ -7,6 +7,8 @@ import * as D from './voice-data.js';
 import { renderFrames } from './synth-core.js';
 import { planFrames } from './voice-plan.js';
 
+const VOICE_BUS_GAIN = 0.8; // voice level into the master chain; the renders are quiet, so this brings speech to a normal listening level
+
 /** Gains of the three voice reverb tails (short, mid, long) for a voice of `pitch` Hz: high voice ~dry, deep voice a longer tail. */
 export function reverbMix(pitch) {
   const t = Math.max(0, Math.min(1, (220 - pitch) / 120)), wet = 0.06 + 0.08 * t;
@@ -29,8 +31,10 @@ export function formantScale(tract, pitchScale, size) {
 export function createVoice(A) {
   const V = { bus: null, cur: null, busyUntil: 0, lastPhrase: '' };
   /** Live knobs of the playground: 1 = default, 0 = off. */
-  V.tuning = { melody: 1, vibrato: 1, jitter: 1, burst: 1, liquid: 1, nasal: 1, band: 1, glottal: 1, breath: 1, size: 1, hiss: 1 };
-  const BAND_LIMIT = 8000; // Hz: speech carries nothing above this (16 kHz telephone-wideband speech is enough); tuning.band = 0 switches the lowpass off
+  V.tuning = { melody: 1, vibrato: 1, jitter: 1, burst: 1, liquid: 1, nasal: 1, band: 1, glottal: 1, breath: 1, size: 1, hiss: 1, presence: 1, shout: 1, clear: 1, saw: 0, grain: 1, lean: 1 };
+  const BAND_LIMIT = 7000; // Hz: speech carries nothing above this (16 kHz telephone-wideband speech is enough); tuning.band = 0 switches the lowpass off
+  const HIGH_BANDS = [[2800, 4, 1.35], [3600, 4, 1.35], [4800, 3, 1.1], [6200, 3, 0.7]]; // [Hz, Q, gain] parallel bands for the highs, scaled with the vocal tract; tuning.presence sets their level
+  const SHOUT_FROM = 0.27, SHOUT_FULL = 0.6; // seconds: a vowel before '!' is shouted the more, the longer it is held
   const JITTER = 0.004; // random pitch wobble of a living voice (relative)
   const MAX_PEAK = 0.95; // highest sample value of a rendered utterance
   const MIN_SPACING = 0.4; // seconds between the starts of two grunts: faster hits are ignored (the splat always speaks)
@@ -40,8 +44,8 @@ export function createVoice(A) {
 
   // ----------------------------------------------------------------- voices + phrases
   const VOICES = {
-    male: { pitch: 118, breath: 0.14, brightness: 0.34, intensity: 0.82, tract: 1 },
-    female: { pitch: 208, breath: 0.12, brightness: 0.56, intensity: 0.72, tract: 1.12 }, // tract: relative vocal tract length (shorter = higher formants)
+    male: { pitch: 118, breath: 0.14, brightness: 0.34, intensity: 0.82, tract: 1, throat: 'tenor', spread: 1, lean: 1 },
+    female: { pitch: 208, breath: 0.12, brightness: 0.56, intensity: 0.72, tract: 1.12, throat: 'alto', spread: 0.55, lean: 0 }, // spread: how far apart the table levels stay (< 1: more highs, the alto table is a soft sung voice) // tract: relative vocal tract length (shorter = higher formants)
   };
   /** Pitch (Hz) and the three formants (Hz) a voice has on a vowel: the profile a host or a scream layer can tune to. */
   V.profile = function (gender, vowel) {
@@ -106,6 +110,7 @@ export function createVoice(A) {
       if (has(D.LETTER_REPLACEMENTS, c)) out += D.LETTER_REPLACEMENTS[c];
       else out += D.KEEP_PATTERN.test(c) ? c : c.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // accents go, sounds of their own stay
     }
+    for (const [pattern, replacement] of D.TYPEABLE_SOUNDS) out = out.replace(pattern, replacement);
     return out;
   }
   function rewriteWord(word) {
@@ -189,6 +194,7 @@ export function createVoice(A) {
         if (p.mark) { // the sign before a pause shapes the word before it, last voiced sound first
           const word = [];
           for (let j = i - 1; j >= 0 && phones[j].kind !== 'pause'; j--) if (phones[j].voiced) word.push(phones[j]);
+          if (p.mark === '!') for (const q of word) if (q.kind === 'vowel') q.shout = clamp((q.duration - SHOUT_FROM) / (SHOUT_FULL - SHOUT_FROM), 0, 1);
           word.forEach((q, n) => {
             if (p.mark === '!') { q.intensity *= 1.18; if (n === 0) { q.duration *= 1.2; q.pitchDrop = Math.max(0, q.pitchDrop - 0.03); } } // stress: louder, held, falls less
             else if (p.mark === '?') { q.pitchOffset += 0.05; if (n === 0) { q.duration *= 1.25; q.pitchDrop = -0.22; } } // question: the voice lifts at the end
@@ -209,6 +215,7 @@ export function createVoice(A) {
       if (p.symbol !== 'r' && p.symbol !== 'rr') return;
       const prev = phones[i - 1];
       if (prev && prev.kind === 'vowel') {
+        p.fromVowel = prev.symbol[prev.symbol.length - 1]; // the clear voice starts from that vowel's own table
         p.targetFormants = p.formants; p.targetBrightness = p.brightness;
         p.formants = prev.targetFormants || prev.formants; p.brightness = prev.targetBrightness !== null ? prev.targetBrightness : prev.brightness;
       }
@@ -252,7 +259,7 @@ export function createVoice(A) {
   }
   function ensureBus() {
     if (V.bus && V.ctx === A.ctx) return V.bus;
-    V.ctx = A.ctx; V.bus = A.ctx.createGain(); V.bus.gain.value = 0.16; V.bus.connect(A.bus); V.bus.connect(A.vrev); // dry + a tiny voice reverb, no canyon echo
+    V.ctx = A.ctx; V.bus = A.ctx.createGain(); V.bus.gain.value = VOICE_BUS_GAIN; V.bus.connect(A.bus); V.bus.connect(A.vrev); // dry + a tiny voice reverb, no canyon echo
     return V.bus;
   }
 
@@ -267,6 +274,7 @@ export function createVoice(A) {
     const vs = {
       pitch: base.pitch * (pitchScale || 1), breath: base.breath, brightness: base.brightness, intensity: base.intensity * (intensity || 1),
       formantScale: formantScale(base.tract, pitchScale || 1, V.tuning.size),
+      throat: base.throat, spread: base.spread, throatScale: formantScale(1, pitchScale || 1, V.tuning.size), // the singing tables already have the size of their singer
     };
     const starts = [], melody = [];
     let cur = 0;
@@ -281,6 +289,8 @@ export function createVoice(A) {
     const samples = renderFrames(frames, sampleRate, {
       softness: V.tuning.glottal, limit: V.tuning.band > 0 ? BAND_LIMIT : 0, jitter: JITTER * V.tuning.jitter, random: random || Math.random,
       bandwidths: D.FORMANT_BANDWIDTHS, upper: [3600 * vs.formantScale, 300],
+      clear: V.tuning.clear, saw: V.tuning.saw, lean: V.tuning.lean * base.lean,
+      presence: V.tuning.presence, higher: HIGH_BANDS.map(([freq, q, gain]) => [freq * vs.formantScale, q, gain]),
     });
     let peak = 0;
     for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));

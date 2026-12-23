@@ -1,7 +1,7 @@
 // Spectrogram analysis: samples -> columns of power per frequency bin, plus per-sound summaries (centroid, peak, band levels).
 // Pure code (no DOM, no audio context): used by the playground panel and by tests. All numbers are for listening aids, not calibrated measurements.
 export const SPECTROGRAM = { size: 512, hop: 128 }; // window length and step in samples
-export const BAND_EDGES = [0, 500, 1000, 2000, 3000, 4000, 6000, 8000]; // Hz: the bands of the summary table
+export const BAND_EDGES = [0, 500, 1000, 2000, 3000, 4000, 6000, 8000, 10000]; // Hz: the bands of the summary table
 const FLOOR_DB = -120;
 
 /** In-place radix-2 FFT of `re`/`im` (length a power of two). */
